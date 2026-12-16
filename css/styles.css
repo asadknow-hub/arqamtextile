@@ -79,16 +79,16 @@ p { margin: 0 0 1em; }
 
 .header { position: sticky; top: 0; z-index: 40; background: rgba(250, 248, 243, .94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .header__inner { height: var(--header-h); display: flex; align-items: center; gap: 28px; }
-/* Logo: rebuilt from the shop sign. Black serif ARQAM with a blue Q,
-   Arabic name alongside, condensed sub-line underneath. */
-.logo { display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: end; flex-shrink: 0; color: var(--ink); line-height: 1; }
-.logo__en { font-family: "Tinos", "Times New Roman", Times, serif; font-size: 34px; letter-spacing: .01em; line-height: .82; }
-.logo__q { color: #1b4fd0; font-size: 1.08em; }
-.logo__ar { font-family: "Noto Kufi Arabic", "Segoe UI", Tahoma, sans-serif; font-weight: 700; font-size: 24px; line-height: .9; grid-row: span 2; align-self: center; padding-left: 10px; border-left: 2px solid #1b4fd0; }
-.logo__sub { font-family: "Oswald", "Arial Narrow", sans-serif; font-weight: 500; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; margin-top: 5px; }
+/* Logo: matches the shop sign. Black Times-style serif ARQAM with a blue Q
+   and its long tail; Arabic name with the ق and its stroke in blue. */
+.logo { display: inline-flex; align-items: baseline; gap: .3em; flex-shrink: 0; color: #0b0d16; font-size: 36px; line-height: 1; padding-bottom: .12em; }
+.logo__en { font-family: "Tinos", "Times New Roman", Times, serif; font-weight: 400; letter-spacing: .015em; -webkit-text-stroke: .012em currentColor; }
+.logo__q { color: #1b4fd0; -webkit-text-stroke-color: #1b4fd0; position: relative; display: inline-block; }
+.logo__q::after { content: ""; position: absolute; left: 46%; top: 76%; width: 92%; height: .07em; background: currentColor; transform: rotate(27deg); transform-origin: 0 50%; clip-path: polygon(0 0, 100% 40%, 100% 60%, 0 100%); }
+.logo__ar { font-family: "Noto Kufi Arabic", "Segoe UI", Tahoma, sans-serif; font-weight: 700; font-size: .86em; }
+.logo__blue { color: #1b4fd0; }
 .logo--light { color: #fff; }
-.logo--light .logo__q { color: #8fb0ff; }
-.logo--light .logo__ar { border-color: #8fb0ff; }
+.logo--light .logo__q, .logo--light .logo__blue { color: #6f97ff; -webkit-text-stroke-color: #6f97ff; }
 .nav { display: flex; gap: 26px; margin-inline: auto; }
 .nav a { font-size: 14px; font-weight: 500; position: relative; padding: 6px 0; }
 .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--brass); transform: scaleX(0); transition: transform .25s; }
@@ -462,7 +462,5 @@ p { margin: 0 0 1em; }
   .card__quick { opacity: 1; transform: none; position: static; margin-top: 10px; min-height: 40px; }
   .card__title { font-size: 15px; }
   .newsletter { flex-direction: column; }
-  .logo__en { font-size: 27px; }
-  .logo__ar { font-size: 19px; padding-left: 8px; }
-  .logo__sub { font-size: 8px; letter-spacing: .1em; }
+  .logo { font-size: 28px; }
 }

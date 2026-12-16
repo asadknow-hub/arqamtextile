@@ -674,7 +674,7 @@
     return `<div class="container">
       <div class="footer__grid">
         <div>
-          <a href="#/" class="logo logo--light" aria-label="Arqam Textile home"><span class="logo__en">AR<span class="logo__q">Q</span>AM</span><span class="logo__ar" lang="ar">ارقم</span><small class="logo__sub">Textile Trading L.L.C</small></a>
+          <a href="#/" class="logo logo--light" aria-label="Arqam Textile home"><span class="logo__en">AR<span class="logo__q">Q</span>AM</span><span class="logo__ar" lang="ar" dir="rtl">ار<span class="logo__blue">قــــــ</span>م</span></a>
           <p class="footer__about">${esc(STORE.legalName)}. Fabrics and uniforms, retail and wholesale, from Ajman to the whole UAE.</p>
         </div>
         <div><h4>Shop</h4><ul>${COLLECTIONS.map((c) => `<li><a href="#/collections/${c.handle}">${esc(c.title)}</a></li>`).join("")}</ul></div>
