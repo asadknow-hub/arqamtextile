@@ -10,8 +10,8 @@ const STORE = {
   tagline: "Fabrics & uniforms, made to last",
   since: 2016,
   address: "New Industrial Area, Ajman, United Arab Emirates",
-  phone: "+971 50 599 2087",        // also used for WhatsApp orders
-  whatsapp: "971505992087",         // digits only, no + or spaces
+  phone: "+971 50 707 3392",        // also used for WhatsApp orders
+  whatsapp: "971507073392",         // digits only, no + or spaces
   email: "",                        // add a business email to show it on the site
   hours: "Daily, 9:00 am – 7:00 pm",
   mapQuery: "New Industrial Area, Ajman, UAE",
