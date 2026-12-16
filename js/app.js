@@ -368,7 +368,7 @@
     <section class="section">
       <div class="container">
         <div class="band">
-          <div class="tex tex-pique" style="--c:#b8893a"></div>
+          <div class="tex tex-pique" style="--c:#1b4fd0"></div>
           <div>
             <h2>Get our wholesale price list.</h2>
             <p>Message us on WhatsApp for the latest fabric and uniform prices, new arrivals and back-to-school offers.</p>
@@ -674,7 +674,7 @@
     return `<div class="container">
       <div class="footer__grid">
         <div>
-          <a href="#/" class="logo"><span class="logo__mark">A</span><span class="logo__text">Arqam<small>Textile</small></span></a>
+          <a href="#/" class="logo logo--light" aria-label="Arqam Textile home"><span class="logo__en">AR<span class="logo__q">Q</span>AM</span><span class="logo__ar" lang="ar">ارقم</span><small class="logo__sub">Textile Trading L.L.C</small></a>
           <p class="footer__about">${esc(STORE.legalName)}. Fabrics and uniforms, retail and wholesale, from Ajman to the whole UAE.</p>
         </div>
         <div><h4>Shop</h4><ul>${COLLECTIONS.map((c) => `<li><a href="#/collections/${c.handle}">${esc(c.title)}</a></li>`).join("")}</ul></div>

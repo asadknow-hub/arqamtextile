@@ -6,10 +6,10 @@
   --bg: #faf8f3;
   --surface: #ffffff;
   --sand: #f1ece2;
-  --ink: #1b2233;
-  --navy: #1d2a44;
-  --brass: #b8893a;
-  --brass-light: #d9b36c;
+  --ink: #111522;
+  --navy: #121a2e;
+  --brass: #1b4fd0;       /* brand blue, from the logo */
+  --brass-light: #8fb0ff; /* brand blue on dark backgrounds */
   --muted: #646a75;
   --line: #e5dfd3;
   --sale: #a63a2c;
@@ -79,10 +79,16 @@ p { margin: 0 0 1em; }
 
 .header { position: sticky; top: 0; z-index: 40; background: rgba(250, 248, 243, .94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .header__inner { height: var(--header-h); display: flex; align-items: center; gap: 28px; }
-.logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.logo__mark { width: 38px; height: 38px; border-radius: 9px; background: var(--navy); color: var(--brass-light); font-family: var(--serif); font-size: 22px; display: grid; place-items: center; }
-.logo__text { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1; display: flex; flex-direction: column; }
-.logo__text small { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--brass); margin-top: 3px; }
+/* Logo: rebuilt from the shop sign. Black serif ARQAM with a blue Q,
+   Arabic name alongside, condensed sub-line underneath. */
+.logo { display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: end; flex-shrink: 0; color: var(--ink); line-height: 1; }
+.logo__en { font-family: "Tinos", "Times New Roman", Times, serif; font-size: 34px; letter-spacing: .01em; line-height: .82; }
+.logo__q { color: #1b4fd0; font-size: 1.08em; }
+.logo__ar { font-family: "Noto Kufi Arabic", "Segoe UI", Tahoma, sans-serif; font-weight: 700; font-size: 24px; line-height: .9; grid-row: span 2; align-self: center; padding-left: 10px; border-left: 2px solid #1b4fd0; }
+.logo__sub { font-family: "Oswald", "Arial Narrow", sans-serif; font-weight: 500; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; margin-top: 5px; }
+.logo--light { color: #fff; }
+.logo--light .logo__q { color: #8fb0ff; }
+.logo--light .logo__ar { border-color: #8fb0ff; }
 .nav { display: flex; gap: 26px; margin-inline: auto; }
 .nav a { font-size: 14px; font-weight: 500; position: relative; padding: 6px 0; }
 .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--brass); transform: scaleX(0); transition: transform .25s; }
@@ -163,6 +169,7 @@ p { margin: 0 0 1em; }
 /* ---------- Hero ---------- */
 .hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; }
 .hero__grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; min-height: 600px; padding-block: 72px; }
+.hero .eyebrow { color: var(--brass-light); }
 .hero h1 { font-size: clamp(40px, 5.6vw, 72px); font-weight: 400; margin-bottom: 20px; }
 .hero h1 em { font-style: italic; color: var(--brass-light); }
 .hero p { font-size: 18px; color: #d8dce6; max-width: 520px; margin-bottom: 32px; }
@@ -243,7 +250,7 @@ p { margin: 0 0 1em; }
 .split h2 { font-size: clamp(30px, 3.4vw, 44px); }
 .checklist { list-style: none; padding: 0; margin: 24px 0 32px; display: grid; gap: 12px; }
 .checklist li { display: flex; gap: 12px; align-items: flex-start; }
-.checklist li::before { content: ""; width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px; border-radius: 50%; background: var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b36c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.checklist li::before { content: ""; width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px; border-radius: 50%; background: var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat; }
 
 /* Steps */
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; counter-reset: step; }
@@ -410,7 +417,6 @@ p { margin: 0 0 1em; }
 .footer h4 { font-family: var(--sans); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #fff; margin-bottom: 16px; }
 .footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .footer a:hover { color: #fff; }
-.footer .logo__text { color: #fff; }
 .footer__about { margin-top: 18px; max-width: 320px; }
 .footer__bottom { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 56px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; color: #8f97a8; }
 .pay { display: flex; gap: 8px; }
@@ -456,5 +462,7 @@ p { margin: 0 0 1em; }
   .card__quick { opacity: 1; transform: none; position: static; margin-top: 10px; min-height: 40px; }
   .card__title { font-size: 15px; }
   .newsletter { flex-direction: column; }
-  .logo__text { font-size: 19px; }
+  .logo__en { font-size: 27px; }
+  .logo__ar { font-size: 19px; padding-left: 8px; }
+  .logo__sub { font-size: 8px; letter-spacing: .1em; }
 }
