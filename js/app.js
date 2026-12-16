@@ -1,0 +1,747 @@
+/* ==========================================================================
+   Arqam Textile — storefront app
+   A small hash-routed single-page store: home, collections, product pages,
+   cart drawer (saved in localStorage) and WhatsApp checkout.
+   ========================================================================== */
+(() => {
+  "use strict";
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => `${STORE.currency} ${Number(n).toLocaleString("en-AE", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const byId = (id) => PRODUCTS.find((p) => p.id === id);
+  const colOf = (handle) => COLLECTIONS.find((c) => c.handle === handle);
+  const waLink = (text) => `https://wa.me/${STORE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+
+  /* ---------- Garment silhouettes (masks over the fabric texture) ---------- */
+  const SHAPES = {
+    shirt: "M30 10 L42 6 L50 18 L58 6 L70 10 L92 30 L82 44 L73 37 L73 94 L27 94 L27 37 L18 44 L8 30 Z",
+    tee: "M32 10 L42 7 Q50 15 58 7 L68 10 L92 28 L83 42 L73 36 L73 94 L27 94 L27 36 L17 42 L8 28 Z",
+    trousers: "M28 6 L72 6 L76 94 L57 94 L50 34 L43 94 L24 94 Z",
+    shorts: "M24 22 L76 22 L82 74 L56 78 L50 50 L44 78 L18 74 Z",
+    skirt: "M33 10 L67 10 L68 22 L84 90 L16 90 L32 22 Z",
+    blazer: "M30 8 L42 5 L50 34 L58 5 L70 8 L88 22 L90 74 L78 74 L75 42 L75 95 L25 95 L25 42 L22 74 L10 74 L12 22 Z",
+    coat: "M31 6 L42 4 L50 26 L58 4 L69 6 L86 20 L90 66 L79 67 L75 40 L76 97 L24 97 L25 40 L21 67 L10 66 L14 20 Z",
+    hoodie: "M36 14 Q50 -2 64 14 L84 22 L93 66 L81 68 L74 40 L74 93 L26 93 L26 40 L19 68 L7 66 L16 22 Z",
+    tie: "M44 4 L56 4 L59 12 L54 17 L63 78 L50 96 L37 78 L46 17 L41 12 Z",
+    sock: "M36 4 L60 4 L60 60 L84 74 Q94 84 84 94 L52 94 Q36 94 36 78 Z",
+    gown: "M36 6 L64 6 L72 18 L95 44 L83 54 L74 43 L86 96 L14 96 L26 43 L17 54 L5 44 L28 18 Z",
+    belt: "M4 40 L96 40 L96 60 L4 60 Z M66 34 L84 34 L84 66 L66 66 Z",
+  };
+  const shapeUrl = (name) =>
+    `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill-rule="evenodd" d="${SHAPES[name]}"/></svg>`)}')`;
+
+  /** Product image: a garment cut from the fabric, or a fabric bolt. */
+  function pimg(p, colorIdx = 0, view = "front") {
+    const c = (p.colors[colorIdx] || p.colors[0])[1];
+    const tex = `tex tex-${p.tex}`;
+    if (p.shape && view !== "detail") {
+      return `<div class="pimg" style="background:${tint(c)}">
+        <div class="pimg__garment-wrap"><div class="pimg__garment ${tex}" style="--c:${c};--shape:${shapeUrl(p.shape)}"></div></div>
+      </div>`;
+    }
+    const zoom = view === "detail" ? "background-size:200% 200%,200% 200%,200% 200%;" : "";
+    return `<div class="pimg"><div class="pimg__bolt ${tex}" style="--c:${c};${zoom}"></div></div>`;
+  }
+  // Soft background for garment shots, mixed from the product colour.
+  const tint = (c) => `color-mix(in srgb, ${c} 12%, #f4efe5)`;
+
+  /* ---------- Cart (localStorage) ---------- */
+  const CART_KEY = "arqam-cart-v1";
+  let cart = [];
+  try { cart = JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { cart = []; }
+  cart = cart.filter((l) => byId(l.id));
+  const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} renderCart(); };
+  const lineKey = (l) => `${l.id}|${l.color}|${l.size || ""}`;
+  const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
+  const cartTotal = () => cart.reduce((n, l) => n + byId(l.id).price * l.qty, 0);
+
+  function addToCart(id, color = 0, size = null, qty = 1) {
+    const p = byId(id);
+    if (!p) return;
+    if (p.sizes && !size) size = p.sizes[Math.min(2, p.sizes.length - 1)];
+    const entry = { id, color, size, qty };
+    const found = cart.find((l) => lineKey(l) === lineKey(entry));
+    if (found) found.qty += qty; else cart.push(entry);
+    saveCart();
+    const badge = $("#cartCount");
+    badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump");
+    openDrawer("cart");
+  }
+
+  function renderCart() {
+    $("#cartCount").textContent = cartCount();
+    const body = $("#cartBody"), foot = $("#cartFoot"), ship = $("#cartShip");
+    if (!cart.length) {
+      ship.innerHTML = "";
+      foot.innerHTML = "";
+      body.innerHTML = `<div class="cart-empty"><h3>Your cart is empty</h3><p>Browse fabrics and uniforms to get started.</p>
+        <a href="#/collections/all" class="btn" data-close>Start shopping</a></div>`;
+      return;
+    }
+    const total = cartTotal();
+    const left = STORE.freeDeliveryFrom - total;
+    ship.innerHTML = (left > 0 ? `You're <strong>${money(left)}</strong> away from free delivery in the UAE.` : `<strong>You've unlocked free delivery.</strong>`) +
+      `<div class="bar"><i style="width:${Math.min(100, (total / STORE.freeDeliveryFrom) * 100)}%"></i></div>`;
+    body.innerHTML = cart.map((l, i) => {
+      const p = byId(l.id);
+      return `<div class="line">
+        <a href="#/products/${p.id}" data-close>${pimg(p, l.color)}</a>
+        <div>
+          <a href="#/products/${p.id}" class="line__title" data-close>${esc(p.name)}</a>
+          <div class="line__meta">${esc(p.colors[l.color][0])}${l.size ? ` · ${esc(l.size)}` : ""} · ${money(p.price)} / ${p.unit}</div>
+          <div class="line__row">
+            <div><div class="qty qty--sm">
+              <button data-qty="${i}" data-d="-1" aria-label="Decrease quantity">−</button>
+              <input value="${l.qty}" data-qty-input="${i}" inputmode="numeric" aria-label="Quantity">
+              <button data-qty="${i}" data-d="1" aria-label="Increase quantity">+</button>
+            </div></div>
+            <div><strong>${money(p.price * l.qty)}</strong><button class="line__remove" data-remove="${i}">Remove</button></div>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    foot.innerHTML = `
+      <div class="drawer__total"><span>Subtotal</span><span>${money(total)}</span></div>
+      <small>Prices include VAT. Delivery and bulk discounts are confirmed with your order.</small>
+      <a class="btn btn--wa btn--block" href="${waLink(orderMessage())}" target="_blank" rel="noopener">${WA_ICON} Order on WhatsApp</a>
+      <a class="btn btn--ghost btn--block" href="#/wholesale" data-close>Request a bulk quote</a>`;
+  }
+
+  function orderMessage() {
+    const lines = cart.map((l) => {
+      const p = byId(l.id);
+      return `• ${p.name} (${p.colors[l.color][0]}${l.size ? `, ${l.size}` : ""}) × ${l.qty} ${p.unit}${l.qty > 1 ? "s" : ""} = ${money(p.price * l.qty)}`;
+    });
+    return `Hello ${STORE.name}, I'd like to order:\n\n${lines.join("\n")}\n\nSubtotal: ${money(cartTotal())}\n\nName:\nDelivery address:`;
+  }
+
+  $("#cartBody").addEventListener("click", (e) => {
+    const q = e.target.closest("[data-qty]");
+    const r = e.target.closest("[data-remove]");
+    if (q) {
+      const l = cart[+q.dataset.qty];
+      l.qty = Math.max(1, l.qty + +q.dataset.d);
+      saveCart();
+    } else if (r) {
+      cart.splice(+r.dataset.remove, 1);
+      saveCart();
+    }
+  });
+  $("#cartBody").addEventListener("change", (e) => {
+    const inp = e.target.closest("[data-qty-input]");
+    if (!inp) return;
+    cart[+inp.dataset.qtyInput].qty = Math.max(1, parseInt(inp.value, 10) || 1);
+    saveCart();
+  });
+
+  /* ---------- Drawers, search, toast ---------- */
+  const overlay = $("#overlay");
+  let lastFocus = null;
+  function openDrawer(id) {
+    closeAll();
+    lastFocus = document.activeElement;
+    const d = $("#" + id);
+    overlay.hidden = false;
+    d.classList.add("open");
+    d.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => $(".icon-btn", d)?.focus(), 50);
+  }
+  function closeAll() {
+    $$(".drawer.open").forEach((d) => { d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); });
+    overlay.hidden = true;
+    $("#search").hidden = true;
+    document.body.style.overflow = "";
+  }
+  function closeAndRestore() { closeAll(); lastFocus?.focus?.(); }
+
+  $("#cartBtn").addEventListener("click", () => openDrawer("cart"));
+  $("#cartClose").addEventListener("click", closeAndRestore);
+  $("#menuBtn").addEventListener("click", () => openDrawer("mobileNav"));
+  $("#menuClose").addEventListener("click", closeAndRestore);
+  overlay.addEventListener("click", closeAndRestore);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAndRestore(); });
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeAll(); });
+
+  $("#mobileNavLinks").innerHTML = $$("#nav a").map((a) => `<a href="${a.getAttribute("href")}" data-close>${a.textContent}</a>`).join("");
+
+  // Search
+  $("#searchBtn").addEventListener("click", () => {
+    closeAll();
+    $("#search").hidden = false;
+    document.body.style.overflow = "hidden";
+    $("#searchInput").value = "";
+    renderSearch("");
+    setTimeout(() => $("#searchInput").focus(), 30);
+  });
+  $("#searchClose").addEventListener("click", closeAll);
+  $("#searchInput").addEventListener("input", (e) => renderSearch(e.target.value));
+  $("#searchResults").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-term]");
+    if (t) { $("#searchInput").value = t.dataset.term; renderSearch(t.dataset.term); }
+    if (e.target.closest("a")) closeAll();
+  });
+  function renderSearch(q) {
+    q = q.trim().toLowerCase();
+    const out = $("#searchResults");
+    if (!q) {
+      out.innerHTML = `<p class="search__hint">Popular: ${["cotton", "blazer", "polo", "dry-fit", "lab coat", "check"].map((t) => `<button data-term="${t}">${t}</button>`).join("")}</p>`;
+      return;
+    }
+    const hits = PRODUCTS.filter((p) =>
+      [p.name, p.desc, colOf(p.collection).title, ...Object.values(p.specs || {}), ...p.colors.map((c) => c[0])].join(" ").toLowerCase().includes(q));
+    out.innerHTML = hits.length
+      ? `<p class="muted">${hits.length} result${hits.length > 1 ? "s" : ""}</p><div class="grid">${hits.map(card).join("")}</div>`
+      : `<p class="empty">No results for “${esc(q)}”. Try “cotton” or “uniform”, or <a class="link" href="${waLink(`Hi, do you have ${q}?`)}" target="_blank" rel="noopener">ask us on WhatsApp</a>.</p>`;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* ---------- Shared bits ---------- */
+  const WA_ICON = `<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm5.8 15.7c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4a3.7 3.7 0 0 0-1.2 2.8c0 1.6 1.2 3.2 1.3 3.4s2.3 3.5 5.6 4.9c2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5-.3-.2-.6-.4Z"/></svg>`;
+  const ICONS = {
+    truck: `<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>`,
+    scissors: `<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>`,
+    needle: `<svg viewBox="0 0 24 24"><path d="M4 20 19 5M16 4l4 4M7 13c-3 0-4 2-4 4M12 21c0-3-1-4-3-4"/></svg>`,
+    box: `<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4ZM3 7v10l9 4 9-4V7M12 11v10"/></svg>`,
+    pin: `<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>`,
+    phone: `<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>`,
+    clock: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    mail: `<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+    chat: `<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>`,
+  };
+
+  function priceHtml(p) {
+    const sale = p.compareAt && p.compareAt > p.price;
+    return `<div class="price">
+      <span class="price__now${sale ? " on-sale" : ""}">${p.shape ? "From " : ""}${money(p.price)}</span>
+      ${sale ? `<span class="price__was">${money(p.compareAt)}</span>` : ""}
+      <span class="price__unit">/ ${p.unit}</span>
+    </div>`;
+  }
+
+  function card(p) {
+    const sale = p.compareAt && p.compareAt > p.price;
+    const badge = sale ? `<span class="card__badge card__badge--sale">Save ${Math.round((1 - p.price / p.compareAt) * 100)}%</span>`
+      : p.badge ? `<span class="card__badge">${esc(p.badge)}</span>` : "";
+    return `<article class="card">
+      <div class="card__media">
+        ${badge}
+        <a href="#/products/${p.id}" aria-label="${esc(p.name)}">${pimg(p)}</a>
+        <button class="btn btn--light card__quick" data-add="${p.id}">${p.sizes ? "Quick add" : "Add to cart"}</button>
+      </div>
+      <div class="card__body">
+        <div class="card__vendor">${esc(colOf(p.collection).title)}</div>
+        <h3 class="card__title"><a href="#/products/${p.id}">${esc(p.name)}</a></h3>
+        ${priceHtml(p)}
+        <div class="card__swatches">${p.colors.slice(0, 5).map((c) => `<span class="dot" title="${esc(c[0])}" style="background:${c[1]}"></span>`).join("")}</div>
+      </div>
+    </article>`;
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-add]");
+    if (b) { e.preventDefault(); addToCart(b.dataset.add); toast(`Added ${byId(b.dataset.add).name} to cart`); }
+  });
+
+  /* ---------- Announcement bar ---------- */
+  const ANNOUNCEMENTS = [
+    `Free delivery across the UAE on orders over ${money(STORE.freeDeliveryFrom)}`,
+    "Back-to-school uniforms now in stock · Custom logos & embroidery",
+    "Wholesale pricing for schools, companies and tailors",
+  ];
+  let annIdx = 0;
+  const ann = $("#announce");
+  ann.innerHTML = `<span>${ANNOUNCEMENTS[0]}</span>`;
+  setInterval(() => {
+    const s = $("span", ann);
+    s.style.opacity = 0;
+    setTimeout(() => { annIdx = (annIdx + 1) % ANNOUNCEMENTS.length; s.textContent = ANNOUNCEMENTS[annIdx]; s.style.opacity = 1; }, 400);
+  }, 4500);
+
+  $("#waFloat").href = waLink(`Hello ${STORE.name}, I have a question.`);
+
+  /* ---------- Pages ---------- */
+  function homePage() {
+    const featured = ["combed-cotton-poplin", "school-blazer", "staff-polo", "girls-pinafore", "gabardine-suiting", "team-jersey", "lab-coat", "graduation-gown"].map(byId);
+    const years = new Date().getFullYear() - STORE.since;
+    return `
+    <section class="hero">
+      <div class="container hero__grid">
+        <div>
+          <span class="eyebrow">Ajman · United Arab Emirates</span>
+          <h1>Quality fabric, <em>tailored</em> for every uniform.</h1>
+          <p>Fabrics by the metre, school and corporate uniforms, sportswear and accessories. Retail and wholesale from our shop and warehouse in Ajman's New Industrial Area.</p>
+          <div class="hero__ctas">
+            <a href="#/collections/all" class="btn btn--light">Shop the collection</a>
+            <a href="#/wholesale" class="btn btn--outline-light">Bulk & school orders</a>
+          </div>
+          <div class="hero__stats">
+            <div><strong>${years > 0 ? `${years}+ yrs` : `Est. ${STORE.since}`}</strong><span>Trading in the UAE</span></div>
+            <div><strong>${PRODUCTS.length}+</strong><span>Fabrics & styles</span></div>
+            <div><strong>7</strong><span>Emirates delivered</span></div>
+          </div>
+        </div>
+        <div class="hero__art" aria-hidden="true">
+          <div class="hero__swatch tex tex-twill" style="--c:#7a2e35"></div>
+          <div class="hero__swatch tex tex-check" style="--c:#2f4f7a"></div>
+          <div class="hero__swatch tex tex-pique" style="--c:#efe8d8"></div>
+          <div class="hero__tag"><strong>Cut to order</strong>Any length, from 1 metre</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section--tight">
+      <div class="container trust">
+        <div class="trust__item"><div class="trust__icon">${ICONS.truck}</div><div><strong>UAE-wide delivery</strong><span>Free over ${money(STORE.freeDeliveryFrom)}</span></div></div>
+        <div class="trust__item"><div class="trust__icon">${ICONS.scissors}</div><div><strong>Cut by the metre</strong><span>Buy exactly what you need</span></div></div>
+        <div class="trust__item"><div class="trust__icon">${ICONS.needle}</div><div><strong>Logos & embroidery</strong><span>For schools and companies</span></div></div>
+        <div class="trust__item"><div class="trust__icon">${ICONS.box}</div><div><strong>Wholesale stock</strong><span>Warehouse in Ajman</span></div></div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:24px">
+      <div class="container">
+        <div class="section__head">
+          <div><span class="eyebrow">Collections</span><h2>Shop by category</h2></div>
+          <a href="#/collections/all" class="link">View all products</a>
+        </div>
+        <div class="collections">${COLLECTIONS.map(collectionTile).join("")}</div>
+      </div>
+    </section>
+
+    <section class="section section--sand">
+      <div class="container">
+        <div class="section__head">
+          <div><span class="eyebrow">Featured</span><h2>Customer favourites</h2><p>Our most-ordered fabrics and uniforms this season.</p></div>
+          <a href="#/collections/all" class="link">Shop all</a>
+        </div>
+        <div class="grid">${featured.map(card).join("")}</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split">
+        <div class="split__art">
+          <div class="tex tex-check" style="--c:#2b3a5c"></div>
+          <div class="split__art-card">
+            <div class="tex tex-twill" style="--c:#6b2730"></div>
+            <div><strong>Your school's colours</strong><div class="muted" style="font-size:14px">Custom checks, stripes and crests from 100 pieces</div></div>
+          </div>
+        </div>
+        <div>
+          <span class="eyebrow">For schools</span>
+          <h2>Complete uniform programmes, from one supplier.</h2>
+          <p class="muted">We supply the fabric and make the uniform: shirts, trousers, pinafores, blazers, PE kits, ties and socks, in your school's colours and with your crest.</p>
+          <ul class="checklist">
+            <li>Size sets for KG to Grade 12, plus staff uniforms</li>
+            <li>Embroidered or printed logos and house colours</li>
+            <li>Matching fabric held in stock for re-orders</li>
+            <li>Delivery to schools across the seven emirates</li>
+          </ul>
+          <a href="#/wholesale" class="btn">Request a school quote</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--sand">
+      <div class="container">
+        <div class="section__head"><div><span class="eyebrow">How it works</span><h2>Ordering is easy</h2></div></div>
+        <div class="steps">
+          <div class="step"><h3>Browse</h3><p>Pick fabrics or uniforms online, or visit our Ajman shop to see and feel the range.</p></div>
+          <div class="step"><h3>Add to cart</h3><p>Choose colours, sizes and quantities. Fabric is priced per metre.</p></div>
+          <div class="step"><h3>Confirm on WhatsApp</h3><p>Send your cart in one tap. We confirm stock, delivery and any bulk discount.</p></div>
+          <div class="step"><h3>Receive</h3><p>Collect from the shop or get it delivered anywhere in the UAE.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="band">
+          <div class="tex tex-pique" style="--c:#b8893a"></div>
+          <div>
+            <h2>Get our wholesale price list.</h2>
+            <p>Message us on WhatsApp for the latest fabric and uniform prices, new arrivals and back-to-school offers.</p>
+          </div>
+          <form class="newsletter" id="newsletter">
+            <input name="name" required placeholder="Your name or business" aria-label="Your name or business">
+            <button class="btn btn--light" type="submit">Get it on WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function collectionTile(c) {
+    const garment = c.shape ? `<div class="ctile__garment"><div class="tex tex-${c.tex}" style="--c:${c.c1};--shape:${shapeUrl(c.shape)}"></div></div>` : "";
+    const bg = c.shape
+      ? `<div class="ctile__bg" style="background:linear-gradient(135deg, ${c.c2}, color-mix(in srgb, ${c.c2}, #000 35%))"></div>`
+      : `<div class="tex tex-${c.tex}" style="--c:${c.c1}"></div>`;
+    const count = PRODUCTS.filter((p) => p.collection === c.handle).length;
+    return `<a class="ctile" href="#/collections/${c.handle}">
+      ${bg}${garment}
+      <div class="ctile__body"><h3>${esc(c.title)}</h3><p>${esc(c.blurb)}</p><span class="ctile__cta">Shop ${count} items</span></div>
+    </a>`;
+  }
+
+  function collectionPage(handle, params) {
+    const col = colOf(handle);
+    const title = col ? col.title : "All products";
+    const blurb = col ? col.blurb : "Every fabric, uniform and accessory we stock.";
+    const sort = params.get("sort") || "featured";
+    let items = PRODUCTS.filter((p) => !col || p.collection === handle);
+    const sorters = {
+      featured: () => 0,
+      "price-asc": (a, b) => a.price - b.price,
+      "price-desc": (a, b) => b.price - a.price,
+      "name": (a, b) => a.name.localeCompare(b.name),
+    };
+    items = [...items].sort(sorters[sort] || sorters.featured);
+    return `
+    <section class="page-head"><div class="container">
+      <div class="crumbs"><a href="#/">Home</a> / ${col ? `<a href="#/collections/all">Shop</a> / ` : ""}${esc(title)}</div>
+      <h1>${esc(title)}</h1><p>${esc(blurb)}</p>
+    </div></section>
+    <section class="container">
+      <div class="toolbar">
+        <div class="chips">
+          <a class="chip${!col ? " active" : ""}" href="#/collections/all">All</a>
+          ${COLLECTIONS.map((c) => `<a class="chip${c.handle === handle ? " active" : ""}" href="#/collections/${c.handle}">${esc(c.title)}</a>`).join("")}
+        </div>
+        <div class="toolbar__right">
+          <span>${items.length} products</span>
+          <select class="select" id="sort" aria-label="Sort products">
+            ${[["featured", "Featured"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["name", "Alphabetical"]]
+              .map(([v, l]) => `<option value="${v}"${v === sort ? " selected" : ""}>${l}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      ${items.length ? `<div class="grid">${items.map(card).join("")}</div>` : `<p class="empty">Nothing here yet.</p>`}
+    </section>
+    <div style="height:80px"></div>`;
+  }
+
+  function productPage(id) {
+    const p = byId(id);
+    if (!p) return notFound();
+    const col = colOf(p.collection);
+    const related = PRODUCTS.filter((x) => x.collection === p.collection && x.id !== p.id).slice(0, 4);
+    const views = ["front", "detail"];
+    return `
+    <div class="container">
+      <div class="crumbs" style="padding-top:28px"><a href="#/">Home</a> / <a href="#/collections/${col.handle}">${esc(col.title)}</a> / ${esc(p.name)}</div>
+      <div class="pdp" id="pdp" data-id="${p.id}">
+        <div class="pdp__gallery">
+          <div class="pdp__thumbs">${views.map((v, i) => `<button class="pdp__thumb${i ? "" : " active"}" data-view="${v}" aria-label="${v === "detail" ? "Fabric close-up" : "Main view"}">${pimg(p, 0, v)}</button>`).join("")}</div>
+          <div class="pdp__main" id="pdpMain">${pimg(p, 0, "front")}</div>
+        </div>
+        <div class="pdp__info">
+          <span class="eyebrow">${esc(col.title)}</span>
+          <h1>${esc(p.name)}</h1>
+          ${priceHtml(p).replace("From ", "")}
+          <div class="pdp__tax">VAT included. ${p.unit === "metre" ? esc(p.moq || "") : "Bulk pricing available for 25+ pieces."}</div>
+
+          <div class="opt">
+            <span class="opt__label">Colour: <span id="colorName">${esc(p.colors[0][0])}</span></span>
+            <div class="opt__colors">${p.colors.map((c, i) => `<button class="opt__color${i ? "" : " active"}" data-color="${i}" style="background:${c[1]}" aria-label="${esc(c[0])}"></button>`).join("")}</div>
+          </div>
+          ${p.sizes ? `<div class="opt">
+            <span class="opt__label">Size: <span id="sizeName">${esc(p.sizes[0])}</span></span>
+            <div class="opt__sizes">${p.sizes.map((s, i) => `<button class="opt__size${i ? "" : " active"}" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+          </div>` : ""}
+          <div class="opt">
+            <span class="opt__label">Quantity <span>(${p.unit}s)</span></span>
+            <div class="pdp__buy">
+              <div class="qty"><button data-step="-1" aria-label="Decrease">−</button><input id="pdpQty" value="${p.unit === "metre" ? 5 : 1}" inputmode="numeric" aria-label="Quantity"><button data-step="1" aria-label="Increase">+</button></div>
+              <button class="btn" id="pdpAdd">Add to cart</button>
+            </div>
+            <a class="btn btn--wa btn--block" id="pdpWa" target="_blank" rel="noopener">${WA_ICON} Ask about this on WhatsApp</a>
+          </div>
+          <div class="pdp__note">In stock at our Ajman warehouse · Ready for collection or delivery</div>
+
+          <details class="acc" open><summary>Description</summary><div class="acc__body">${esc(p.desc)}</div></details>
+          <details class="acc"><summary>Specifications</summary><div class="acc__body">
+            <table class="specs">${Object.entries(p.specs).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>
+          </div></details>
+          <details class="acc"><summary>Delivery & collection</summary><div class="acc__body">
+            Collect from our shop in ${esc(STORE.address)}, or have it delivered anywhere in the UAE. Delivery is free on orders over ${money(STORE.freeDeliveryFrom)}. Bulk and custom orders are scheduled with you when you order.
+          </div></details>
+          <details class="acc"><summary>Bulk & custom orders</summary><div class="acc__body">
+            ${p.sizes ? `Not sure of the size? See our <a class="link" href="#/size-guide">size guide</a>. ` : ""}Ordering for a school, company or team? We offer tiered pricing, logo embroidery and printing, and custom colours. <a class="link" href="#/wholesale">Request a quote</a>.
+          </div></details>
+        </div>
+      </div>
+      ${related.length ? `<section style="padding-bottom:80px">
+        <div class="section__head"><h2>You may also like</h2></div>
+        <div class="grid">${related.map(card).join("")}</div>
+      </section>` : ""}
+    </div>`;
+  }
+
+  function bindProductPage() {
+    const root = $("#pdp");
+    if (!root) return;
+    const p = byId(root.dataset.id);
+    const state = { color: 0, size: p.sizes ? p.sizes[0] : null, view: "front" };
+    const qty = $("#pdpQty");
+    const updateWa = () => {
+      $("#pdpWa").href = waLink(`Hello ${STORE.name}, I'm interested in ${p.name} (${p.colors[state.color][0]}${state.size ? `, size ${state.size}` : ""}), quantity ${qty.value} ${p.unit}s. Is it available?`);
+    };
+    const redraw = () => {
+      $("#pdpMain").innerHTML = pimg(p, state.color, state.view);
+      $$(".pdp__thumb").forEach((t) => { t.innerHTML = pimg(p, state.color, t.dataset.view); t.classList.toggle("active", t.dataset.view === state.view); });
+      updateWa();
+    };
+    root.addEventListener("click", (e) => {
+      const c = e.target.closest("[data-color]");
+      const s = e.target.closest("[data-size]");
+      const v = e.target.closest("[data-view]");
+      const st = e.target.closest("[data-step]");
+      if (c) {
+        state.color = +c.dataset.color;
+        $$(".opt__color").forEach((b) => b.classList.toggle("active", b === c));
+        $("#colorName").textContent = p.colors[state.color][0];
+        redraw();
+      } else if (s) {
+        state.size = s.dataset.size;
+        $$(".opt__size").forEach((b) => b.classList.toggle("active", b === s));
+        $("#sizeName").textContent = state.size;
+        updateWa();
+      } else if (v) {
+        state.view = v.dataset.view;
+        redraw();
+      } else if (st) {
+        qty.value = Math.max(1, (parseInt(qty.value, 10) || 1) + +st.dataset.step);
+        updateWa();
+      }
+    });
+    qty.addEventListener("change", () => { qty.value = Math.max(1, parseInt(qty.value, 10) || 1); updateWa(); });
+    $("#pdpAdd").addEventListener("click", () => addToCart(p.id, state.color, state.size, Math.max(1, parseInt(qty.value, 10) || 1)));
+    updateWa();
+  }
+
+  function wholesalePage() {
+    return `
+    <section class="page-head"><div class="container">
+      <div class="crumbs"><a href="#/">Home</a> / Wholesale</div>
+      <h1>Wholesale & bulk orders</h1>
+      <p>Supplying schools, companies, hotels, clinics, sports clubs and tailoring shops across the UAE with fabric and finished uniforms.</p>
+    </div></section>
+    <section class="section" style="padding-top:48px"><div class="container info-grid">
+      <div>
+        <span class="eyebrow">Why order in bulk with us</span>
+        <h2 style="font-size:34px">One partner from fabric roll to finished uniform.</h2>
+        <ul class="checklist">
+          <li>Fabric by the roll or by the metre, held in stock in Ajman</li>
+          <li>In-house stitching, logo embroidery and printing</li>
+          <li>Custom colours, checks and stripes for large orders</li>
+          <li>Sample sets before you place the full order</li>
+          <li>Repeat orders matched to the same fabric</li>
+        </ul>
+        <div class="tiers">
+          <div class="tier"><strong>25+</strong><span>pieces</span><h3>Team</h3><p>Volume pricing on uniforms and sportswear.</p></div>
+          <div class="tier tier--hl"><strong>100+</strong><span>pieces</span><h3>Institution</h3><p>Custom colours, crests and a dedicated account contact.</p></div>
+          <div class="tier"><strong>Rolls</strong><span>full bolts</span><h3>Trade</h3><p>Trade prices on fabric for tailors and garment makers.</p></div>
+        </div>
+      </div>
+      ${quoteForm("Request a quote")}
+    </div></section>`;
+  }
+
+  function quoteForm(title) {
+    return `<form class="form" id="quoteForm">
+      <h2>${esc(title)}</h2>
+      <p class="muted" style="margin:0;font-size:14px">Send this form to us on WhatsApp. We'll reply with prices and lead times.</p>
+      <div class="form__row">
+        <label>Name<input name="name" required autocomplete="name"></label>
+        <label>Organisation<input name="org" autocomplete="organization" placeholder="School, company, team…"></label>
+      </div>
+      <div class="form__row">
+        <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+        <label>Emirate<select name="emirate">${["Ajman", "Sharjah", "Dubai", "Abu Dhabi", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah", "Outside UAE"].map((x) => `<option>${x}</option>`).join("")}</select></label>
+      </div>
+      <label>I'm interested in<select name="interest">${COLLECTIONS.map((c) => `<option>${esc(c.title)}</option>`).join("")}<option>Something else</option></select></label>
+      <label>Details<textarea name="details" placeholder="Items, quantities, colours, sizes, logo, deadline…"></textarea></label>
+      <button class="btn btn--wa" type="submit">${WA_ICON} Send on WhatsApp</button>
+    </form>`;
+  }
+
+  function bindQuoteForm() {
+    const f = $("#quoteForm");
+    if (!f) return;
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(f));
+      const msg = `Quote request\n\nName: ${d.name}\nOrganisation: ${d.org || "-"}\nPhone: ${d.phone}\nEmirate: ${d.emirate}\nInterested in: ${d.interest}\n\n${d.details || ""}`;
+      window.open(waLink(msg), "_blank", "noopener");
+    });
+  }
+
+  function contactPage() {
+    const mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(STORE.mapQuery)}&z=14&output=embed`;
+    return `
+    <section class="page-head"><div class="container">
+      <div class="crumbs"><a href="#/">Home</a> / Contact</div>
+      <h1>Visit or contact us</h1>
+      <p>See and feel our fabrics at the shop, or message us. We usually reply within the hour during opening times.</p>
+    </div></section>
+    <section class="section" style="padding-top:48px"><div class="container info-grid">
+      <div class="contact-cards">
+        <div class="ccard"><div class="trust__icon">${ICONS.pin}</div><div><strong>Shop & warehouse</strong>${esc(STORE.legalName)}<br>${esc(STORE.address)}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE.legalName + " " + STORE.mapQuery)}" target="_blank" rel="noopener">Get directions</a></div></div>
+        <div class="ccard"><div class="trust__icon">${ICONS.phone}</div><div><strong>Phone & WhatsApp</strong><a href="tel:${STORE.phone.replace(/\s/g, "")}">${esc(STORE.phone)}</a><br><a href="${waLink(`Hello ${STORE.name}`)}" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div>
+        ${STORE.email ? `<div class="ccard"><div class="trust__icon">${ICONS.mail}</div><div><strong>Email</strong><a href="mailto:${esc(STORE.email)}">${esc(STORE.email)}</a></div></div>` : ""}
+        <div class="ccard"><div class="trust__icon">${ICONS.clock}</div><div><strong>Opening hours</strong>${esc(STORE.hours)}</div></div>
+        ${quoteForm("Send us a message")}
+      </div>
+      <iframe class="map" title="Map: ${esc(STORE.address)}" src="${mapSrc}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div></section>`;
+  }
+
+  function aboutPage() {
+    return `
+    <section class="page-head"><div class="container">
+      <div class="crumbs"><a href="#/">Home</a> / About</div>
+      <h1>About Arqam Textile</h1>
+      <p>A textile trading company in Ajman, supplying fabric and uniforms to families, schools and businesses since ${STORE.since}.</p>
+    </div></section>
+    <section class="section" style="padding-top:48px"><div class="container split">
+      <div class="prose">
+        <p>${esc(STORE.legalName)} runs a shop and warehouse in the New Industrial Area of Ajman. We stock everyday and specialist fabrics, from cotton poplin and poly-cotton twill to gabardine suiting, piqué and dry-fit knits, and we turn them into finished uniforms for schools, offices, clinics and sports teams.</p>
+        <p>Whether you need three metres for a tailor or a thousand uniforms for a new school year, we'll help you choose the right fabric, match your colours and deliver on time.</p>
+        <h2>What we do</h2>
+        <ul class="checklist">
+          <li>Fabric retail by the metre and wholesale by the roll</li>
+          <li>School, corporate, medical and hospitality uniforms</li>
+          <li>Sportswear and team kits with printing</li>
+          <li>Embroidery, logos and custom colours</li>
+        </ul>
+        <a class="btn" href="#/contact">Visit the shop</a>
+      </div>
+      <div class="split__art">
+        <div class="tex tex-twill" style="--c:#2f3e5c"></div>
+        <div class="split__art-card">
+          <div class="tex tex-pique" style="--c:#efe8d8"></div>
+          <div><strong>Shop & warehouse</strong><div class="muted" style="font-size:14px">${esc(STORE.address)}</div></div>
+        </div>
+      </div>
+    </div></section>`;
+  }
+
+  function infoPage(kind) {
+    const pages = {
+      shipping: { title: "Shipping & returns", body: `
+        <h2>Delivery</h2>
+        <p>We deliver across all seven emirates. Delivery is free on orders over ${money(STORE.freeDeliveryFrom)}; below that, the delivery charge is confirmed with your order. You can also collect from our shop in ${esc(STORE.address)}.</p>
+        <p>Stock items usually leave our warehouse within 1–2 working days. Custom, embroidered and made-to-order uniforms are scheduled with you when you order.</p>
+        <h2>Returns & exchanges</h2>
+        <p>Unused, unwashed ready-made items in their original packaging can be exchanged within 7 days. Please bring or send your receipt.</p>
+        <p>Fabric cut to length, and items made or customised to order (embroidery, printing, custom sizes), can't be returned unless faulty.</p>
+        <p>If something arrives damaged or wrong, message us on WhatsApp within 48 hours with a photo and we'll put it right.</p>` },
+      "size-guide": { title: "Size guide", body: `
+        <p>Not sure of a size? Visit the shop to try a sample, or send us your measurements on WhatsApp.</p>
+        <h2>Kids' uniforms</h2>
+        <table class="specs"><tr><th>Size</th><td>Age</td><td>Height (cm)</td><td>Chest (cm)</td></tr>
+        ${[["4Y","3–4","98–104","56"],["6Y","5–6","110–116","60"],["8Y","7–8","122–128","66"],["10Y","9–10","134–140","72"],["12Y","11–12","146–152","78"],["14Y","13–14","158–164","84"]].map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table>
+        <h2>Adult uniforms</h2>
+        <table class="specs"><tr><th>Size</th><td>Chest (cm)</td><td>Waist (cm)</td></tr>
+        ${[["XS","82–86","68–72"],["S","88–94","74–80"],["M","96–102","82–88"],["L","104–110","90–96"],["XL","112–118","98–104"],["XXL","120–126","106–112"],["3XL","128–134","114–120"]].map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>
+        <p class="muted" style="margin-top:16px;font-size:14px">Measurements are a guide and can vary slightly by style. For school orders we can size each class with a sample set.</p>` },
+    };
+    const pg = pages[kind];
+    return `
+    <section class="page-head"><div class="container">
+      <div class="crumbs"><a href="#/">Home</a> / ${pg.title}</div>
+      <h1>${pg.title}</h1>
+    </div></section>
+    <section class="section" style="padding-top:40px"><div class="container prose">${pg.body}</div></section>`;
+  }
+
+  function notFound() {
+    return `<section class="section"><div class="container empty"><h1>Page not found</h1><p>The page you're looking for doesn't exist.</p><a class="btn" href="#/">Back to home</a></div></section>`;
+  }
+
+  function footer() {
+    return `<div class="container">
+      <div class="footer__grid">
+        <div>
+          <a href="#/" class="logo"><span class="logo__mark">A</span><span class="logo__text">Arqam<small>Textile</small></span></a>
+          <p class="footer__about">${esc(STORE.legalName)}. Fabrics and uniforms, retail and wholesale, from Ajman to the whole UAE.</p>
+        </div>
+        <div><h4>Shop</h4><ul>${COLLECTIONS.map((c) => `<li><a href="#/collections/${c.handle}">${esc(c.title)}</a></li>`).join("")}</ul></div>
+        <div><h4>Company</h4><ul>
+          <li><a href="#/about">About us</a></li>
+          <li><a href="#/wholesale">Wholesale</a></li>
+          <li><a href="#/contact">Contact</a></li>
+          <li><a href="#/shipping">Shipping & returns</a></li>
+          <li><a href="#/size-guide">Size guide</a></li>
+          ${STORE.instagram ? `<li><a href="${esc(STORE.instagram)}" target="_blank" rel="noopener">Instagram</a></li>` : ""}
+          ${STORE.facebook ? `<li><a href="${esc(STORE.facebook)}" target="_blank" rel="noopener">Facebook</a></li>` : ""}
+        </ul></div>
+        <div><h4>Visit us</h4><ul>
+          <li>${esc(STORE.address)}</li>
+          <li><a href="tel:${STORE.phone.replace(/\s/g, "")}">${esc(STORE.phone)}</a></li>
+          ${STORE.email ? `<li><a href="mailto:${esc(STORE.email)}">${esc(STORE.email)}</a></li>` : ""}
+          <li>${esc(STORE.hours)}</li>
+        </ul></div>
+      </div>
+      <div class="footer__bottom">
+        <span>© ${new Date().getFullYear()} ${esc(STORE.legalName)}. All rights reserved.</span>
+        <div class="pay"><span>CASH</span><span>CARD</span><span>BANK TRANSFER</span></div>
+      </div>
+    </div>`;
+  }
+
+  /* ---------- Router ---------- */
+  function route() {
+    const hash = location.hash.replace(/^#/, "") || "/";
+    const [path, query = ""] = hash.split("?");
+    const params = new URLSearchParams(query);
+    const parts = path.split("/").filter(Boolean);
+    let html, title = `${STORE.name} | Fabrics & Uniforms in Ajman, UAE`;
+
+    if (!parts.length) html = homePage();
+    else if (parts[0] === "collections") {
+      html = collectionPage(parts[1] || "all", params);
+      const c = colOf(parts[1]);
+      title = `${c ? c.title : "All products"} | ${STORE.name}`;
+    } else if (parts[0] === "products") {
+      html = productPage(parts[1]);
+      const p = byId(parts[1]);
+      if (p) title = `${p.name} | ${STORE.name}`;
+    } else if (parts[0] === "wholesale") { html = wholesalePage(); title = `Wholesale | ${STORE.name}`; }
+    else if (parts[0] === "contact") { html = contactPage(); title = `Contact | ${STORE.name}`; }
+    else if (parts[0] === "about") { html = aboutPage(); title = `About | ${STORE.name}`; }
+    else if (parts[0] === "shipping" || parts[0] === "size-guide") { html = infoPage(parts[0]); title = `${parts[0] === "shipping" ? "Shipping & returns" : "Size guide"} | ${STORE.name}`; }
+    else html = notFound();
+
+    const main = $("#main");
+    main.innerHTML = html;
+    document.title = title;
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    $$("#nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + path));
+
+    bindProductPage();
+    bindQuoteForm();
+    $("#sort")?.addEventListener("change", (e) => { location.hash = `#${path}?sort=${e.target.value}`; });
+    $("#newsletter")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const who = new FormData(e.target).get("name");
+      window.open(waLink(`Hello ${STORE.name}, this is ${who}. Please send me your latest wholesale price list.`), "_blank", "noopener");
+    });
+  }
+
+  window.addEventListener("hashchange", () => { closeAll(); route(); });
+  $("#footer").innerHTML = footer();
+  renderCart();
+  route();
+})();
