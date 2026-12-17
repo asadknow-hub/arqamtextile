@@ -12,7 +12,7 @@ const STORE = {
   address: "New Industrial Area, Ajman, United Arab Emirates",
   phone: "+971 50 707 3392",        // also used for WhatsApp orders
   whatsapp: "971507073392",         // digits only, no + or spaces
-  email: "",                        // add a business email to show it on the site
+  email: "info@arqamtextile.com",
   hours: "Daily, 9:00 am – 7:00 pm",
   mapQuery: "New Industrial Area, Ajman, UAE",
   currency: "AED",

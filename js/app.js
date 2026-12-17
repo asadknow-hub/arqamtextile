@@ -45,7 +45,7 @@
     return `<div class="pimg"><div class="pimg__bolt ${tex}" style="--c:${c};${zoom}"></div></div>`;
   }
   // Soft background for garment shots, mixed from the product colour.
-  const tint = (c) => `color-mix(in srgb, ${c} 12%, #f4efe5)`;
+  const tint = (c) => `color-mix(in srgb, ${c} 10%, #eef0f3)`;
 
   /* ---------- Cart (localStorage) ---------- */
   const CART_KEY = "arqam-cart-v1";
@@ -281,14 +281,16 @@
     const years = new Date().getFullYear() - STORE.since;
     return `
     <section class="hero">
+      <span class="hero__corner hero__corner--tl" aria-hidden="true"></span>
+      <span class="hero__corner hero__corner--br" aria-hidden="true"></span>
       <div class="container hero__grid">
         <div>
           <span class="eyebrow">Ajman · United Arab Emirates</span>
           <h1>Quality fabric, <em>tailored</em> for every uniform.</h1>
           <p>Fabrics by the metre, school uniforms, uniforms for staff and workers, sportswear and accessories. Retail and wholesale from our shop and warehouse in Ajman's New Industrial Area.</p>
           <div class="hero__ctas">
-            <a href="#/collections/all" class="btn btn--light">Shop the collection</a>
-            <a href="#/wholesale" class="btn btn--outline-light">Bulk & school orders</a>
+            <a href="#/collections/all" class="btn">Shop the collection</a>
+            <a href="#/wholesale" class="btn btn--ghost">Bulk & school orders</a>
           </div>
           <div class="hero__stats">
             <div><strong>${years > 0 ? `${years}+ yrs` : `Est. ${STORE.since}`}</strong><span>Trading in the UAE</span></div>
@@ -373,7 +375,7 @@
     <section class="section">
       <div class="container">
         <div class="band">
-          <div class="tex tex-pique" style="--c:#1b4fd0"></div>
+          <div class="tex tex-pique" style="--c:#2FA2D9"></div>
           <div>
             <h2>Get our wholesale price list.</h2>
             <p>Message us on WhatsApp for the latest fabric and uniform prices, new arrivals and back-to-school offers.</p>
@@ -693,7 +695,8 @@
     return `<div class="container">
       <div class="footer__grid">
         <div>
-          <a href="#/" class="logo logo--light" aria-label="Arqam Textile home"><span class="logo__en">AR<span class="logo__q">Q</span>AM</span><span class="logo__ar" lang="ar" dir="rtl">ار<span class="logo__blue">قــــــ</span>م</span></a>
+          <a href="#/" class="logo logo--light" aria-label="Arqam Textile home"><span data-logo></span></a>
+          <div class="footer__atex" aria-label="ATEX">${BRAND.icon}${BRAND.atex}</div>
           <p class="footer__about">${esc(STORE.legalName)}. Fabrics and uniforms, retail and wholesale, from Ajman to the whole UAE.</p>
         </div>
         <div><h4>Shop</h4><ul>${COLLECTIONS.map((c) => `<li><a href="#/collections/${c.handle}">${esc(c.title)}</a></li>`).join("")}</ul></div>
@@ -819,6 +822,10 @@
 
   window.addEventListener("hashchange", () => { closeAll(); route(); });
   $("#footer").innerHTML = footer();
+  // Brand logo: ARQAM, cotton mark, ارقم (as on the official banner)
+  $$("[data-logo]").forEach((el) => {
+    el.outerHTML = `<span class="logo__en" aria-hidden="true">${BRAND.en}</span><span class="logo__icon" aria-hidden="true">${BRAND.icon}</span><span class="logo__ar" aria-hidden="true">${BRAND.ar}</span>`;
+  });
   renderCart();
   route();
 })();

@@ -36,3 +36,17 @@ python3 -m http.server 8000
 
 ## Publishing
 Any static host works, for example GitHub Pages (Settings → Pages → deploy from branch), Netlify or Cloudflare Pages.
+
+## Brand
+Taken from the official Arqam banner:
+- **Colours:** brand black `#231F20`, sky blue `#2FA2D9`, on white.
+- **Logo:** ARQAM, the ATEX cotton mark, and ارقم. The artwork was traced from the banner into vector files in `assets/brand/`, which also includes the "Textile Trading L.L.C." lines and the ATEX wordmark. The site uses it through `js/brand.js`.
+- **App icon and favicon:** the cotton mark (`icons/`).
+- **Fonts:** Noto Serif for headings, Montserrat for text.
+
+## Custom domain (arqamtextile.com)
+To serve the site at www.arqamtextile.com instead of the github.io address:
+1. At the domain registrar, add a `CNAME` record for `www` pointing to `asadknow-hub.github.io`, plus `A` records for the root domain pointing to GitHub's Pages IPs (185.199.108.153, .109.153, .110.153, .111.153).
+2. In GitHub → Settings → Pages → Custom domain, enter `www.arqamtextile.com` and tick **Enforce HTTPS** once it's available.
+
+Don't do this if arqamtextile.com already hosts another website you want to keep.
