@@ -486,5 +486,17 @@ I18N.ar = {
   "Material": "الخامة",
   "Woven elastic": "مطاط منسوج",
   "Buckle": "الإبزيم",
-  "Snake clasp or logo buckle": "مشبك أفعى أو إبزيم بشعار"
+  "Snake clasp or logo buckle": "مشبك أفعى أو إبزيم بشعار",
+  /* TikTok section */
+  "On TikTok": "على تيك توك",
+  "Real videos from our shop": "فيديوهات حقيقية من متجرنا",
+  "New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.": "بضائع جديدة وأزياء موحدة وأقمشة، مصوّرة في متجرنا ومستودعنا في عجمان. اضغط على أي فيديو لمشاهدته هنا.",
+  "Follow us on TikTok": "تابعنا على تيك توك",
+  "Play video {n} of {total}": "تشغيل الفيديو {n} من {total}",
+  "TikTok video": "فيديو تيك توك",
+  "Watch our latest stock and orders": "شاهد أحدث بضائعنا وطلباتنا",
+  "Open in TikTok": "افتح في تيك توك",
+  "Close video": "إغلاق الفيديو",
+  "Previous video": "الفيديو السابق",
+  "Next video": "الفيديو التالي"
 };

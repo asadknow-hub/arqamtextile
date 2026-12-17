@@ -17,9 +17,28 @@ const STORE = {
   mapQuery: "New Industrial Area, Ajman, UAE",
   currency: "AED",
   freeDeliveryFrom: 500,            // free delivery threshold in AED
+  tiktok: "arqamtextile",            // TikTok username, without the @
   instagram: "",
   facebook: "",
 };
+
+/* Videos from the shop's TikTok (@arqamtextile), in the order shown on the site. They play on the
+   site through TikTok's own player, so views still count on TikTok.
+   To add one: open the video on TikTok, copy the long number at the end of
+   its link (tiktok.com/@arqamtextile/video/NUMBER), add it here, and save its
+   cover picture as assets/img/tiktok/NUMBER.webp (portrait, about 540 x 720). */
+const TIKTOK_VIDEOS = [
+  "7464965057152060690",
+  "7672013499710606612",
+  "7599230462208494866",
+  "7437483659554213138",
+  "7433721057124650247",
+  "7441220976336997640",
+  "7383473350498077968",
+  "7388899656022969618",
+  "7669900411578420501",
+  "7541419701570637074",
+];
 
 /* Fabric textures used to draw product images. Each one is a CSS pattern
    (see .tex-* classes in styles.css) tinted with the product's colours. */

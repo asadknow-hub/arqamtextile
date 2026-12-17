@@ -486,5 +486,17 @@ I18N.bn = {
   "Material": "উপাদান",
   "Woven elastic": "বোনা ইলাস্টিক",
   "Buckle": "বাকল",
-  "Snake clasp or logo buckle": "স্নেক ক্ল্যাস্প বা লোগো বাকল"
+  "Snake clasp or logo buckle": "স্নেক ক্ল্যাস্প বা লোগো বাকল",
+  /* TikTok section */
+  "On TikTok": "টিকটকে",
+  "Real videos from our shop": "আমাদের দোকানের আসল ভিডিও",
+  "New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.": "নতুন স্টক, ইউনিফর্ম আর কাপড়, আজমানে আমাদের দোকান ও গুদামে তোলা। যেকোনো ভিডিও এখানেই দেখতে ট্যাপ করুন।",
+  "Follow us on TikTok": "টিকটকে আমাদের ফলো করুন",
+  "Play video {n} of {total}": "ভিডিও {n} / {total} চালান",
+  "TikTok video": "টিকটক ভিডিও",
+  "Watch our latest stock and orders": "আমাদের নতুন স্টক আর অর্ডার দেখুন",
+  "Open in TikTok": "টিকটকে খুলুন",
+  "Close video": "ভিডিও বন্ধ করুন",
+  "Previous video": "আগের ভিডিও",
+  "Next video": "পরের ভিডিও"
 };

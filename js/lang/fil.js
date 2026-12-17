@@ -486,5 +486,17 @@ I18N.fil = {
   "Material": "Materyal",
   "Woven elastic": "Woven elastic",
   "Buckle": "Buckle",
-  "Snake clasp or logo buckle": "Snake clasp o logo buckle"
+  "Snake clasp or logo buckle": "Snake clasp o logo buckle",
+  /* TikTok section */
+  "On TikTok": "Sa TikTok",
+  "Real videos from our shop": "Totoong video mula sa aming shop",
+  "New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.": "Mga bagong stock, uniform at tela, kinunan sa aming shop at bodega sa Ajman. I-tap ang video para panoorin dito.",
+  "Follow us on TikTok": "I-follow kami sa TikTok",
+  "Play video {n} of {total}": "I-play ang video {n} sa {total}",
+  "TikTok video": "TikTok video",
+  "Watch our latest stock and orders": "Panoorin ang aming mga bagong stock at order",
+  "Open in TikTok": "Buksan sa TikTok",
+  "Close video": "Isara ang video",
+  "Previous video": "Nakaraang video",
+  "Next video": "Susunod na video"
 };

@@ -162,6 +162,7 @@
     $("#search").hidden = true;
     document.body.style.overflow = "";
     closeLangMenu();
+    closeTikTok();
   }
   function closeAndRestore() { closeAll(); lastFocus?.focus?.(); }
 
@@ -236,6 +237,54 @@
     mail: `<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
     chat: `<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>`,
   };
+
+  const TT_ICON = `<svg class="tt-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>`;
+  const ttProfile = () => `https://www.tiktok.com/@${STORE.tiktok}`;
+  const hasTikTok = () => STORE.tiktok && typeof TIKTOK_VIDEOS !== "undefined" && TIKTOK_VIDEOS.length;
+
+  /** Real videos from the shop's TikTok. Covers are stored on the site; the
+      TikTok player only loads when someone taps a video. */
+  function tiktokSection(extraClass = "") {
+    if (!hasTikTok()) return "";
+    const n = TIKTOK_VIDEOS.length;
+    return `<section class="section tiktok ${extraClass}"><div class="container">
+      <div class="section__head">
+        <div><span class="eyebrow">${te("On TikTok")} · <bdi>@${esc(STORE.tiktok)}</bdi></span><h2>${te("Real videos from our shop")}</h2>
+          <p>${te("New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.")}</p></div>
+        <a class="btn btn--tiktok" href="${ttProfile()}" target="_blank" rel="noopener">${TT_ICON} ${te("Follow us on TikTok")}</a>
+      </div>
+      <div class="tt-strip">${TIKTOK_VIDEOS.map((id, i) => `<button type="button" class="tt-card" data-tt="${i}" aria-label="${te("Play video {n} of {total}", { n: i + 1, total: n })}">
+        <img src="assets/img/tiktok/${id}.webp" alt="" loading="lazy" width="540" height="720"><span class="tt-card__play" aria-hidden="true"></span><span class="tt-card__logo" aria-hidden="true">${TT_ICON}</span></button>`).join("")}</div>
+    </div></section>`;
+  }
+
+  // Video player popup (TikTok's own embedded player)
+  let ttIdx = 0;
+  function openTikTok(i) {
+    const n = TIKTOK_VIDEOS.length;
+    ttIdx = (i + n) % n;
+    const id = TIKTOK_VIDEOS[ttIdx];
+    $("#ttFrame").innerHTML = `<iframe src="https://www.tiktok.com/embed/v2/${id}" title="${te("TikTok video")}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    $("#ttOpen").href = `${ttProfile()}/video/${id}`;
+    $("#ttCount").textContent = `${ttIdx + 1} / ${n}`;
+    if ($("#ttModal").hidden) { lastFocus = document.activeElement; $("#ttModal").hidden = false; document.body.style.overflow = "hidden"; $("#ttClose").focus(); }
+  }
+  function closeTikTok() {
+    if ($("#ttModal").hidden) return;
+    $("#ttFrame").innerHTML = "";
+    $("#ttModal").hidden = true;
+    document.body.style.overflow = "";
+  }
+  document.addEventListener("click", (e) => { const c = e.target.closest("[data-tt]"); if (c) openTikTok(+c.dataset.tt); });
+  $("#ttPrev").addEventListener("click", () => openTikTok(ttIdx - 1));
+  $("#ttNext").addEventListener("click", () => openTikTok(ttIdx + 1));
+  $("#ttClose").addEventListener("click", closeAndRestore);
+  $("#ttModal").addEventListener("click", (e) => { if (e.target.id === "ttModal") closeAndRestore(); });
+  document.addEventListener("keydown", (e) => {
+    if ($("#ttModal").hidden) return;
+    const back = document.documentElement.dir === "rtl" ? "ArrowRight" : "ArrowLeft";
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") openTikTok(ttIdx + (e.key === back ? -1 : 1));
+  });
 
   function priceHtml(p, exact = false) {
     const sale = p.compareAt && p.compareAt > p.price;
@@ -344,6 +393,8 @@
         <div class="collections">${COLLECTIONS.map(collectionTile).join("")}</div>
       </div>
     </section>
+
+    ${tiktokSection("section--sand")}
 
     <section class="section section--dark">
       <div class="container">
@@ -670,6 +721,7 @@
         <div class="ccard"><div class="trust__icon">${ICONS.pin}</div><div><strong>${te("Shop & warehouse")}</strong>${esc(STORE.legalName)}<br>${te(STORE.address)}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE.legalName + " " + STORE.mapQuery)}" target="_blank" rel="noopener">${te("Get directions")}</a></div></div>
         <div class="ccard"><div class="trust__icon">${ICONS.phone}</div><div><strong>${te("Phone & WhatsApp")}</strong>${tel(STORE.phone)}<br><a href="${waLink(`Hello ${STORE.name}`)}" target="_blank" rel="noopener">${te("Chat on WhatsApp")}</a></div></div>
         ${STORE.email ? `<div class="ccard"><div class="trust__icon">${ICONS.mail}</div><div><strong>${te("Email")}</strong><a href="mailto:${esc(STORE.email)}" dir="ltr">${esc(STORE.email)}</a></div></div>` : ""}
+        ${hasTikTok() ? `<div class="ccard"><div class="trust__icon">${TT_ICON}</div><div><strong>TikTok</strong><a href="${ttProfile()}" target="_blank" rel="noopener"><bdi>@${esc(STORE.tiktok)}</bdi></a><br>${te("Watch our latest stock and orders")}</div></div>` : ""}
         <div class="ccard"><div class="trust__icon">${ICONS.clock}</div><div><strong>${te("Opening hours")}</strong>${te(STORE.hours)}</div></div>
         ${quoteForm("Send us a message")}
       </div>
@@ -714,7 +766,8 @@
         </div>
       </div>
     </div></section>
-    <section class="section section--sand">
+    ${tiktokSection("section--sand")}
+    <section class="section">
       <div class="container">
         <div class="section__head"><div><span class="eyebrow">${te("The world of textiles")}</span><h2>${te("Where fabric comes from")}</h2>
           <p>${te("Scenes from spinning mills, weaving floors and garment workshops: the industry behind every roll and uniform we supply.")}</p></div></div>
@@ -770,6 +823,7 @@
           <li><a href="#/contact">${te("Contact")}</a></li>
           <li><a href="#/shipping">${te("Shipping & returns")}</a></li>
           <li><a href="#/size-guide">${te("Size guide")}</a></li>
+          ${STORE.tiktok ? `<li><a class="footer__tt" href="${ttProfile()}" target="_blank" rel="noopener">${TT_ICON} TikTok</a></li>` : ""}
           ${STORE.instagram ? `<li><a href="${esc(STORE.instagram)}" target="_blank" rel="noopener">Instagram</a></li>` : ""}
           ${STORE.facebook ? `<li><a href="${esc(STORE.facebook)}" target="_blank" rel="noopener">Facebook</a></li>` : ""}
         </ul></div>

@@ -486,5 +486,17 @@ I18N.ur = {
   "Material": "میٹیریل",
   "Woven elastic": "بُنا ہوا الاسٹک",
   "Buckle": "بکسوا",
-  "Snake clasp or logo buckle": "اسنیک بکسوا یا لوگو بکسوا"
+  "Snake clasp or logo buckle": "اسنیک بکسوا یا لوگو بکسوا",
+  /* TikTok section */
+  "On TikTok": "ٹک ٹاک پر",
+  "Real videos from our shop": "ہماری دکان کی اصل ویڈیوز",
+  "New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.": "نیا اسٹاک، یونیفارم اور کپڑے، عجمان میں ہماری دکان اور گودام میں فلمائے گئے۔ کوئی بھی ویڈیو یہیں دیکھنے کے لیے اس پر ٹیپ کریں۔",
+  "Follow us on TikTok": "ٹک ٹاک پر ہمیں فالو کریں",
+  "Play video {n} of {total}": "ویڈیو {n} از {total} چلائیں",
+  "TikTok video": "ٹک ٹاک ویڈیو",
+  "Watch our latest stock and orders": "ہمارا نیا اسٹاک اور آرڈرز دیکھیں",
+  "Open in TikTok": "ٹک ٹاک میں کھولیں",
+  "Close video": "ویڈیو بند کریں",
+  "Previous video": "پچھلی ویڈیو",
+  "Next video": "اگلی ویڈیو"
 };

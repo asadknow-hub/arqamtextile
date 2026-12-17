@@ -30,6 +30,18 @@ The globe button at the top right switches the site between English, العرب�
 - Keep `{placeholders}` such as `{amount}` and HTML tags such as `<strong>` in the translations.
 - The translations are machine-made. Have a native speaker check each one before relying on it.
 
+## TikTok videos
+
+The home and About pages show real videos from the shop's TikTok, [@arqamtextile](https://www.tiktok.com/@arqamtextile). Tapping one plays it on the site in TikTok's own player, so views still count on TikTok. The contact page and footer link to the account.
+
+To add a new video:
+
+1. Open the video on TikTok and copy the long number at the end of its link (`tiktok.com/@arqamtextile/video/NUMBER`).
+2. Add the number to `TIKTOK_VIDEOS` in `js/data.js`. The order there is the order on the site.
+3. Save a cover picture for it as `assets/img/tiktok/NUMBER.webp`: portrait, about 540 × 720.
+
+To change the account, edit `tiktok` in `STORE` in `js/data.js`. Leave it empty to hide the section.
+
 ## Editing
 Everything you'll normally change is in **`js/data.js`**:
 - `STORE`: phone, WhatsApp number, email, hours, address, free-delivery threshold, social links
