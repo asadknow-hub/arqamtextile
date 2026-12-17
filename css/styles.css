@@ -764,7 +764,13 @@ html[lang="ar"] .eyebrow, html[lang="ur"] .eyebrow { font-size: 14px; }
 .tt-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
 .tt-card { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: #1b1819; box-shadow: 0 10px 24px rgba(35,31,32,.14); transition: transform .25s, box-shadow .25s; }
 .tt-card:hover { transform: translateY(-4px); box-shadow: 0 18px 34px rgba(35,31,32,.22); }
-.tt-card:focus-visible { outline: 3px solid var(--brand-blue); outline-offset: 3px; }
+.tt-card:focus-within { outline: 3px solid var(--brand-blue); outline-offset: 3px; }
+.tt-card__btn { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; background: transparent; outline: none; }
+/* Silent looping video: a 9:16 TikTok player centred in the 3:4 tile, shown once it plays */
+.tt-card__video { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 9 / 16; transform: translateY(-50%); border: 0; pointer-events: none; opacity: 0; transition: opacity .5s; background: transparent; }
+.tt-card.is-playing .tt-card__video { opacity: 1; }
+.tt-card.is-playing .tt-card__play { opacity: 0; transform: scale(.8); transition: opacity .25s, transform .25s; }
+.tt-card.is-playing:hover .tt-card__play, .tt-card.is-playing:focus-within .tt-card__play { opacity: 1; transform: none; }
 .tt-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tt-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.45)); }
 .tt-card__play { position: absolute; z-index: 1; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 6px 18px rgba(0,0,0,.3); transition: transform .2s; }

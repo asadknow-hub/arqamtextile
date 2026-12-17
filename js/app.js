@@ -241,29 +241,73 @@
   const TT_ICON = `<svg class="tt-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>`;
   const ttProfile = () => `https://www.tiktok.com/@${STORE.tiktok}`;
   const hasTikTok = () => STORE.tiktok && typeof TIKTOK_VIDEOS !== "undefined" && TIKTOK_VIDEOS.length;
+  const ttVideos = () => TIKTOK_VIDEOS.map((v) => (typeof v === "string" ? { id: v } : v));
 
   /** Real videos from the shop's TikTok. Covers are stored on the site; the
       TikTok player only loads when someone taps a video. */
   function tiktokSection(extraClass = "") {
     if (!hasTikTok()) return "";
-    const n = TIKTOK_VIDEOS.length;
+    const vids = ttVideos(), n = vids.length;
     return `<section class="section tiktok ${extraClass}"><div class="container">
       <div class="section__head">
         <div><span class="eyebrow">${te("On TikTok")} · <bdi>@${esc(STORE.tiktok)}</bdi></span><h2>${te("Real videos from our shop")}</h2>
           <p>${te("New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.")}</p></div>
         <a class="btn btn--tiktok" href="${ttProfile()}" target="_blank" rel="noopener">${TT_ICON} ${te("Follow us on TikTok")}</a>
       </div>
-      <div class="tt-strip">${TIKTOK_VIDEOS.map((id, i) => `<button type="button" class="tt-card" data-tt="${i}" aria-label="${te("Play video {n} of {total}", { n: i + 1, total: n })}">
-        <img src="assets/img/tiktok/${id}.webp" alt="" loading="lazy" width="540" height="720"><span class="tt-card__play" aria-hidden="true"></span><span class="tt-card__logo" aria-hidden="true">${TT_ICON}</span></button>`).join("")}</div>
+      <div class="tt-strip">${vids.map((v, i) => `<div class="tt-card"${v.still ? "" : ` data-tt-live="${esc(v.id)}"`}>
+        <img src="assets/img/tiktok/${esc(v.id)}.webp" alt="" loading="lazy" width="540" height="720">
+        <button type="button" class="tt-card__btn" data-tt="${i}" aria-label="${te("Play video {n} of {total}", { n: i + 1, total: n })}"><span class="tt-card__play" aria-hidden="true"></span></button>
+        <span class="tt-card__logo" aria-hidden="true">${TT_ICON}</span></div>`).join("")}</div>
     </div></section>`;
   }
+
+  // Silent looping videos in the tiles, using TikTok's embed player. Each tile keeps
+  // its cover picture until TikTok says the video is playing, so if TikTok won't play
+  // it (blocked, slow connection) the visitor still sees the picture.
+  const TT_LOOP = "autoplay=1&muted=1&loop=1&controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0";
+  let ttObserver = null;
+  const ttSend = (frame, type) => { try { frame.contentWindow.postMessage({ type, "x-tiktok-player": true }, "*"); } catch {} };
+  function startTikTokLoops() {
+    ttObserver?.disconnect();
+    const tiles = $$("[data-tt-live]");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
+    if (!tiles.length || calm || !("IntersectionObserver" in window)) return;
+    ttObserver = new IntersectionObserver((entries) => entries.forEach((en) => {
+      const tile = en.target;
+      let frame = $("iframe", tile);
+      if (en.isIntersecting && !frame) {
+        frame = document.createElement("iframe");
+        frame.src = `https://www.tiktok.com/player/v1/${tile.dataset.ttLive}?${TT_LOOP}`;
+        frame.title = t("TikTok video");
+        frame.allow = "autoplay; encrypted-media";
+        frame.tabIndex = -1;
+        frame.setAttribute("aria-hidden", "true");
+        frame.className = "tt-card__video";
+        $("img", tile).after(frame);
+      } else if (frame) {
+        ttSend(frame, en.isIntersecting ? "play" : "pause");
+      }
+    }), { rootMargin: "150px" });
+    tiles.forEach((el) => ttObserver.observe(el));
+  }
+  window.addEventListener("message", (e) => {
+    if (e.origin !== "https://www.tiktok.com") return;
+    let d = e.data;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
+    if (!d || !d["x-tiktok-player"]) return;
+    const frame = $$(".tt-card__video").find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    if (d.type === "onPlayerReady") { ttSend(frame, "mute"); ttSend(frame, "play"); }
+    if (d.type === "onStateChange" && d.value === 1) frame.closest(".tt-card").classList.add("is-playing");
+    if (d.type === "onPlayerError") frame.remove(); // keep the cover picture
+  });
 
   // Video player popup (TikTok's own embedded player)
   let ttIdx = 0;
   function openTikTok(i) {
-    const n = TIKTOK_VIDEOS.length;
+    const vids = ttVideos(), n = vids.length;
     ttIdx = (i + n) % n;
-    const id = TIKTOK_VIDEOS[ttIdx];
+    const id = vids[ttIdx].id;
     $("#ttFrame").innerHTML = `<iframe src="https://www.tiktok.com/embed/v2/${id}" title="${te("TikTok video")}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     $("#ttOpen").href = `${ttProfile()}/video/${id}`;
     $("#ttCount").textContent = `${ttIdx + 1} / ${n}`;
@@ -882,6 +926,7 @@
 
     bindProductPage();
     bindQuoteForm();
+    startTikTokLoops();
     $("#sort")?.addEventListener("change", (e) => { location.hash = `#${path}?sort=${e.target.value}`; });
     $("#newsletter")?.addEventListener("submit", (e) => {
       e.preventDefault();

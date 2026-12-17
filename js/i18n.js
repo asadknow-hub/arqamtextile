@@ -13,7 +13,7 @@ const LANGS = [
   { code: "bn", name: "বাংলা", en: "Bangla", short: "বা", font: "Noto+Sans+Bengali:wght@400;500;600;700" },
   { code: "ur", name: "اردو", en: "Urdu", short: "اُ", dir: "rtl", font: "Noto+Naskh+Arabic:wght@400;500;600;700" },
 ];
-const LANG_VERSION = 9; // bump with the ?v= numbers in index.html
+const LANG_VERSION = 10; // bump with the ?v= numbers in index.html
 const LANG_KEY = "arqam-lang";
 const I18N = {};
 let LANG = "en";

@@ -26,9 +26,11 @@ const STORE = {
    site through TikTok's own player, so views still count on TikTok.
    To add one: open the video on TikTok, copy the long number at the end of
    its link (tiktok.com/@arqamtextile/video/NUMBER), add it here, and save its
-   cover picture as assets/img/tiktok/NUMBER.webp (portrait, about 540 x 720). */
+   cover picture as assets/img/tiktok/NUMBER.webp (portrait, about 540 x 720).
+   The videos play silently on a loop in their tiles. Write { id: "NUMBER", still: true }
+   to show only the cover picture for a video (it still plays when tapped). */
 const TIKTOK_VIDEOS = [
-  "7464965057152060690",
+  { id: "7464965057152060690", still: true }, // shop front: cover is cropped above the broken ground
   "7672013499710606612",
   "7599230462208494866",
   "7437483659554213138",
