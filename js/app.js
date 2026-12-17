@@ -72,6 +72,8 @@
 
   function renderCart() {
     $("#cartCount").textContent = cartCount();
+    $("#tabCount").textContent = cartCount();
+    $("#tabCount").hidden = !cartCount();
     const body = $("#cartBody"), foot = $("#cartFoot"), ship = $("#cartShip");
     if (!cart.length) {
       ship.innerHTML = "";
@@ -168,14 +170,17 @@
   $("#mobileNavLinks").innerHTML = $$("#nav a").map((a) => `<a href="${a.getAttribute("href")}" data-close>${a.textContent}</a>`).join("");
 
   // Search
-  $("#searchBtn").addEventListener("click", () => {
+  const openSearch = () => {
     closeAll();
     $("#search").hidden = false;
     document.body.style.overflow = "hidden";
     $("#searchInput").value = "";
     renderSearch("");
     setTimeout(() => $("#searchInput").focus(), 30);
-  });
+  };
+  $("#searchBtn").addEventListener("click", openSearch);
+  $("#tabSearch").addEventListener("click", openSearch);
+  $("#tabCart").addEventListener("click", () => openDrawer("cart"));
   $("#searchClose").addEventListener("click", closeAll);
   $("#searchInput").addEventListener("input", (e) => renderSearch(e.target.value));
   $("#searchResults").addEventListener("click", (e) => {
@@ -268,7 +273,7 @@
     setTimeout(() => { annIdx = (annIdx + 1) % ANNOUNCEMENTS.length; s.textContent = ANNOUNCEMENTS[annIdx]; s.style.opacity = 1; }, 400);
   }, 4500);
 
-  $("#waFloat").href = waLink(`Hello ${STORE.name}, I have a question.`);
+  $("#waFloat").href = $("#tabWa").href = waLink(`Hello ${STORE.name}, I have a question.`);
 
   /* ---------- Pages ---------- */
   function homePage() {
@@ -280,7 +285,7 @@
         <div>
           <span class="eyebrow">Ajman · United Arab Emirates</span>
           <h1>Quality fabric, <em>tailored</em> for every uniform.</h1>
-          <p>Fabrics by the metre, school and corporate uniforms, sportswear and accessories. Retail and wholesale from our shop and warehouse in Ajman's New Industrial Area.</p>
+          <p>Fabrics by the metre, school uniforms, uniforms for staff and workers, sportswear and accessories. Retail and wholesale from our shop and warehouse in Ajman's New Industrial Area.</p>
           <div class="hero__ctas">
             <a href="#/collections/all" class="btn btn--light">Shop the collection</a>
             <a href="#/wholesale" class="btn btn--outline-light">Bulk & school orders</a>
@@ -467,6 +472,10 @@
             </div>
             <a class="btn btn--wa btn--block" id="pdpWa" target="_blank" rel="noopener">${WA_ICON} Ask about this on WhatsApp</a>
           </div>
+          <div class="buybar" id="buybar" aria-hidden="true">
+            <div class="buybar__info"><strong>${esc(p.name)}</strong><span>${money(p.price)} / ${p.unit}</span></div>
+            <button class="btn" type="button" id="buybarAdd" tabindex="-1">Add to cart</button>
+          </div>
           <div class="pdp__note">In stock at our Ajman warehouse · Ready for collection or delivery</div>
 
           <details class="acc" open><summary>Description</summary><div class="acc__body">${esc(p.desc)}</div></details>
@@ -527,6 +536,16 @@
     });
     qty.addEventListener("change", () => { qty.value = Math.max(1, parseInt(qty.value, 10) || 1); updateWa(); });
     $("#pdpAdd").addEventListener("click", () => addToCart(p.id, state.color, state.size, Math.max(1, parseInt(qty.value, 10) || 1)));
+    $("#buybarAdd").addEventListener("click", () => $("#pdpAdd").click());
+    // On phones, show a sticky "Add to cart" bar once the main button scrolls out of view.
+    if ("IntersectionObserver" in window) {
+      const bar = $("#buybar");
+      new IntersectionObserver(([en]) => {
+        const show = !en.isIntersecting && en.boundingClientRect.top < 0;
+        bar.classList.toggle("show", show);
+        bar.setAttribute("aria-hidden", String(!show));
+      }).observe($("#pdpAdd"));
+    }
     updateWa();
   }
 
@@ -621,7 +640,7 @@
         <h2>What we do</h2>
         <ul class="checklist">
           <li>Fabric retail by the metre and wholesale by the roll</li>
-          <li>School, corporate, medical and hospitality uniforms</li>
+          <li>School uniforms, and uniforms for staff and workers</li>
           <li>Sportswear and team kits with printing</li>
           <li>Embroidery, logos and custom colours</li>
         </ul>
@@ -729,6 +748,8 @@
     document.title = title;
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
     $$("#nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + path));
+    const tab = !parts.length ? "home" : ["collections", "products"].includes(parts[0]) ? "shop" : "";
+    $$("#tabbar [data-tab]").forEach((t) => t.classList.toggle("active", t.dataset.tab === tab));
 
     bindProductPage();
     bindQuoteForm();
@@ -738,6 +759,62 @@
       const who = new FormData(e.target).get("name");
       window.open(waLink(`Hello ${STORE.name}, this is ${who}. Please send me your latest wholesale price list.`), "_blank", "noopener");
     });
+  }
+
+  /* ---------- Installable app ---------- */
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isPhone = () => matchMedia("(max-width: 860px)").matches;
+  const INSTALL_KEY = "arqam-install-dismissed";
+  let installEvent = null;
+  const IOS_HINT = `Tap <b>Share</b> <svg class="ios-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg> then <b>Add to Home Screen</b>.`;
+
+  function showInstall(hint) {
+    if (isStandalone() || !isPhone()) return;
+    try { if (localStorage.getItem(INSTALL_KEY)) return; } catch {}
+    if (!hint && isIOS && !installEvent) hint = IOS_HINT;
+    if (hint) $("#installHint").innerHTML = hint;
+    $("#installBtn").hidden = !installEvent;
+    $("#install").hidden = false;
+  }
+  function hideInstall(remember) {
+    $("#install").hidden = true;
+    if (remember) try { localStorage.setItem(INSTALL_KEY, "1"); } catch {}
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e;
+    setTimeout(() => showInstall(), 2500);
+    addInstallMenuLink();
+  });
+  window.addEventListener("appinstalled", () => { hideInstall(true); toast("Arqam app installed"); });
+  $("#installBtn").addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    const { outcome } = await installEvent.userChoice;
+    installEvent = null;
+    hideInstall(outcome === "accepted");
+  });
+  $("#installClose").addEventListener("click", () => hideInstall(true));
+  if (isIOS && !isStandalone()) {
+    // iPhone has no install button: explain the Share > Add to Home Screen steps.
+    setTimeout(() => showInstall(), 2500);
+    addInstallMenuLink();
+  }
+  function addInstallMenuLink() {
+    if (isStandalone() || $("#menuInstall")) return;
+    const a = document.createElement("a");
+    a.href = "#"; a.id = "menuInstall"; a.textContent = "Install the app";
+    a.addEventListener("click", (e) => {
+      e.preventDefault(); closeAll();
+      try { localStorage.removeItem(INSTALL_KEY); } catch {}
+      if (installEvent) $("#installBtn").click(); else showInstall();
+    });
+    $("#mobileNavLinks").append(a);
+  }
+  if (isStandalone()) document.documentElement.classList.add("standalone");
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
   window.addEventListener("hashchange", () => { closeAll(); route(); });

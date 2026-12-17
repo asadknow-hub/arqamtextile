@@ -1,6 +1,6 @@
 # Arqam Textile: online store
 
-A storefront for **Arqam Textile Trading L.L.C** (New Industrial Area, Ajman, UAE). It sells fabrics by the metre, school and corporate uniforms, sportswear and accessories.
+A storefront for **Arqam Textile Trading L.L.C** (New Industrial Area, Ajman, UAE). It sells fabrics by the metre, school uniforms, uniforms for staff and workers, sportswear and accessories.
 
 It's a static site written in plain HTML, CSS and JavaScript. There's no build step and no server. Customers add products to a cart, and checkout sends the order to the shop's WhatsApp.
 
@@ -10,6 +10,15 @@ It's a static site written in plain HTML, CSS and JavaScript. There's no build s
 - Product pages: colour and size options, quantity, add to cart, ask on WhatsApp
 - Wholesale (quote form sent via WhatsApp), Contact (with map), About, Shipping & returns, Size guide
 - Search, cart drawer saved in the browser, and a floating WhatsApp button
+- On phones: a bottom app bar (Home, Shop, Search, Cart, WhatsApp) and a sticky "Add to cart" bar on product pages
+
+## Installable app
+The site installs on phones as an app with the Arqam icon, opens full screen, and still opens without signal.
+- **Android (Chrome):** an "Install" banner appears, or use menu → *Install app*.
+- **iPhone (Safari):** Share → *Add to Home Screen*. The site shows these steps in a banner.
+
+Files: `manifest.webmanifest` (name, colours, icons), `sw.js` (offline support), `icons/`.
+When you release changes, bump `?v=` in `index.html` and `VERSION` / `SHELL` in `sw.js` to the same number.
 
 ## Editing
 Everything you'll normally change is in **`js/data.js`**:
