@@ -20,6 +20,16 @@ The site installs on phones as an app with the Arqam icon, opens full screen, an
 Files: `manifest.webmanifest` (name, colours, icons), `sw.js` (offline support), `icons/`.
 When you release changes, bump `?v=` in `index.html` and `VERSION` / `SHELL` in `sw.js` to the same number.
 
+## Languages
+
+The globe button at the top right switches the site between English, العربية (Arabic), Filipino, हिन्दी (Hindi), বাংলা (Bangla) and اردو (Urdu). Arabic and Urdu turn the layout right to left. The choice is remembered, and a phone set to one of these languages opens in it automatically. WhatsApp order messages always reach the shop in English.
+
+- The English text in `js/app.js`, `js/data.js` and `index.html` is the master copy.
+- Each language is in `js/lang/<code>.js`: a list of `"English text": "translation"` pairs. Edit a translation there.
+- If you change or add English text, add the same English text with its translation to each language file. Anything missing simply shows in English.
+- Keep `{placeholders}` such as `{amount}` and HTML tags such as `<strong>` in the translations.
+- The translations are machine-made. Have a native speaker check each one before relying on it.
+
 ## Editing
 Everything you'll normally change is in **`js/data.js`**:
 - `STORE`: phone, WhatsApp number, email, hours, address, free-delivery threshold, social links
