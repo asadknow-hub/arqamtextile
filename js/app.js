@@ -298,10 +298,9 @@
             <div><strong>7</strong><span>Emirates delivered</span></div>
           </div>
         </div>
-        <div class="hero__art" aria-hidden="true">
-          <div class="hero__swatch tex tex-twill" style="--c:#7a2e35"></div>
-          <div class="hero__swatch tex tex-check" style="--c:#2f4f7a"></div>
-          <div class="hero__swatch tex tex-pique" style="--c:#efe8d8"></div>
+        <div class="hero__art">
+          <figure class="hero__photo"><img src="assets/img/hero-fabric-shelves.webp" alt="Shelves stacked with fabric bolts in many colours" width="1500" height="1125" fetchpriority="high"></figure>
+          <div class="hero__chip tex tex-check" style="--c:#2f4f7a" aria-hidden="true"></div>
           <div class="hero__tag"><strong>Cut to order</strong>Any length, from 1 metre</div>
         </div>
       </div>
@@ -326,6 +325,22 @@
       </div>
     </section>
 
+    <section class="section section--dark">
+      <div class="container">
+        <div class="section__head">
+          <div><span class="eyebrow">Inside the textile industry</span><h2>From cotton field to finished uniform</h2>
+          <p>Every metre on our shelves starts long before it reaches Ajman. This is how fabric is made, and how it becomes the uniforms we supply.</p></div>
+        </div>
+        <div class="process"><figure class="pstep"><img src="assets/img/process-cotton.webp" alt="Open cotton boll on the plant" loading="lazy" width="900" height="1125">
+            <figcaption class="pstep__body"><span class="pstep__num">01</span><h3>Cotton</h3><p>Fibre is picked from the ripe cotton boll, cleaned and baled.</p></figcaption></figure><figure class="pstep"><img src="assets/img/process-spinning.webp" alt="Yarn running through machines in a spinning mill" loading="lazy" width="900" height="1125">
+            <figcaption class="pstep__body"><span class="pstep__num">02</span><h3>Spinning</h3><p>Fibres are drawn out and twisted into yarn on high-speed spindles.</p></figcaption></figure><figure class="pstep"><img src="assets/img/process-weaving.webp" alt="Weaver working at an industrial loom" loading="lazy" width="900" height="1125">
+            <figcaption class="pstep__body"><span class="pstep__num">03</span><h3>Weaving</h3><p>Looms interlace the yarn, warp and weft, into woven fabric.</p></figcaption></figure><figure class="pstep"><img src="assets/img/process-cutting.webp" alt="Tailor cutting fabric with scissors and a tape measure" loading="lazy" width="900" height="1125">
+            <figcaption class="pstep__body"><span class="pstep__num">04</span><h3>Cutting</h3><p>Fabric is measured, marked and cut to the garment pattern.</p></figcaption></figure><figure class="pstep"><img src="assets/img/process-stitching.webp" alt="Garment workers at sewing machines" loading="lazy" width="900" height="1125">
+            <figcaption class="pstep__body"><span class="pstep__num">05</span><h3>Stitching</h3><p>Sewing lines assemble shirts, trousers and uniforms piece by piece.</p></figcaption></figure><figure class="pstep"><img src="assets/img/process-embroidery.webp" alt="Multi-head embroidery machine" loading="lazy" width="900" height="1125">
+            <figcaption class="pstep__body"><span class="pstep__num">06</span><h3>Embroidery</h3><p>Multi-head machines stitch logos, crests and names.</p></figcaption></figure></div>
+      </div>
+    </section>
+
     <section class="section section--sand">
       <div class="container">
         <div class="section__head">
@@ -336,12 +351,25 @@
       </div>
     </section>
 
+    <section class="photoband">
+      <img src="assets/img/band-fabric-rolls-factory.webp" alt="Rows of fabric rolls in a textile factory" loading="lazy" width="2000" height="857">
+      <div class="container photoband__inner">
+        <span class="eyebrow">Wholesale & trade</span>
+        <h2>Fabric by the roll, for every order size.</h2>
+        <p>From a few metres for a tailor to full rolls for garment makers, schools and companies, stocked at our warehouse in Ajman's New Industrial Area.</p>
+        <div class="hero__ctas">
+          <a href="#/wholesale" class="btn btn--light">Wholesale enquiries</a>
+          <a href="${waLink(`Hello ${STORE.name}, I'd like your fabric price list.`)}" target="_blank" rel="noopener" class="btn btn--outline-light">Ask on WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
     <section class="section">
       <div class="container split">
         <div class="split__art">
-          <div class="tex tex-check" style="--c:#2b3a5c"></div>
+          <img src="assets/img/gallery-sewing-line.webp" alt="Garment worker sewing at a production line" loading="lazy" width="1100" height="733">
           <div class="split__art-card">
-            <div class="tex tex-twill" style="--c:#6b2730"></div>
+            <div class="tex tex-check" style="--c:#6b2730"></div>
             <div><strong>Your school's colours</strong><div class="muted" style="font-size:14px">Custom checks, stripes and crests from 100 pieces</div></div>
           </div>
         </div>
@@ -390,6 +418,13 @@
   }
 
   function collectionTile(c) {
+    if (c.img) {
+      const count = PRODUCTS.filter((p) => p.collection === c.handle).length;
+      return `<a class="ctile ctile--photo" href="#/collections/${c.handle}">
+        <img class="ctile__img" src="${c.img}" alt="${esc(c.imgAlt || "")}" loading="lazy">
+        <div class="ctile__body"><h3>${esc(c.title)}</h3><p>${esc(c.blurb)}</p><span class="ctile__cta">Shop ${count} items</span></div>
+      </a>`;
+    }
     const garment = c.shape ? `<div class="ctile__garment"><div class="tex tex-${c.tex}" style="--c:${c.c1};--shape:${shapeUrl(c.shape)}"></div></div>` : "";
     const bg = c.shape
       ? `<div class="ctile__bg" style="background:linear-gradient(135deg, ${c.c2}, color-mix(in srgb, ${c.c2}, #000 35%))"></div>`
@@ -562,6 +597,7 @@
       <div>
         <span class="eyebrow">Why order in bulk with us</span>
         <h2 style="font-size:34px">One partner from fabric roll to finished uniform.</h2>
+        <figure class="photo-card"><img src="assets/img/gallery-loom-floor.webp" alt="Workers at looms on a weaving floor" loading="lazy" width="1100" height="733"></figure>
         <ul class="checklist">
           <li>Fabric by the roll or by the metre, held in stock in Ajman</li>
           <li>In-house stitching, logo embroidery and printing</li>
@@ -649,13 +685,28 @@
         <a class="btn" href="#/contact">Visit the shop</a>
       </div>
       <div class="split__art">
-        <div class="tex tex-twill" style="--c:#2f3e5c"></div>
+        <img src="assets/img/tile-fabrics.webp" alt="Rolls of fabric on a shelf" loading="lazy" width="1100" height="733">
         <div class="split__art-card">
           <div class="tex tex-pique" style="--c:#efe8d8"></div>
           <div><strong>Shop & warehouse</strong><div class="muted" style="font-size:14px">${esc(STORE.address)}</div></div>
         </div>
       </div>
-    </div></section>`;
+    </div></section>
+    <section class="section section--sand">
+      <div class="container">
+        <div class="section__head"><div><span class="eyebrow">The world of textiles</span><h2>Where fabric comes from</h2>
+          <p>Scenes from spinning mills, weaving floors and garment workshops: the industry behind every roll and uniform we supply.</p></div></div>
+        <div class="gallery">
+          <figure class="g-wide"><img src="assets/img/gallery-loom-floor.webp" alt="Workers at looms on a weaving floor" loading="lazy"><figcaption>Weaving floor</figcaption></figure>
+          <figure class="g-tall"><img src="assets/img/gallery-fabric-machine.webp" alt="Fabric rolls on industrial machinery" loading="lazy"><figcaption>Fabric finishing</figcaption></figure>
+          <figure class="g-tall"><img src="assets/img/gallery-warp-threads.webp" alt="Warp threads on a loom, close up" loading="lazy"><figcaption>Warp threads</figcaption></figure>
+          <figure class="g-wide"><img src="assets/img/gallery-handloom.webp" alt="Weaver at a loom" loading="lazy"><figcaption>Loom</figcaption></figure>
+          <figure class="g-wide"><img src="assets/img/gallery-sewing-line.webp" alt="Garment worker at a sewing line" loading="lazy"><figcaption>Sewing line</figcaption></figure>
+          <figure><img src="assets/img/process-embroidery.webp" alt="Multi-head embroidery machine" loading="lazy"><figcaption>Embroidery</figcaption></figure>
+          <figure><img src="assets/img/process-cutting.webp" alt="Cutting fabric with scissors" loading="lazy"><figcaption>Cutting</figcaption></figure>
+        </div>
+      </div>
+    </section>`;
   }
 
   function infoPage(kind) {

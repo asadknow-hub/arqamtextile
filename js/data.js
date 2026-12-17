@@ -25,11 +25,11 @@ const STORE = {
    (see .tex-* classes in styles.css) tinted with the product's colours. */
 
 const COLLECTIONS = [
-  { handle: "fabrics", title: "Fabrics by the Metre", blurb: "Cotton, poly-cotton, gabardine, knits and more, cut to order.", tex: "twill", c1: "#2f3e5c", c2: "#25324b" },
-  { handle: "school-uniforms", title: "School Uniforms", blurb: "Shirts, trousers, skirts, blazers and PE kits for every grade.", tex: "check", c1: "#7a2e35", c2: "#5d2228", shape: "blazer" },
-  { handle: "staff-workers", title: "For Staff & Workers", blurb: "Uniforms for office teams, drivers, nurses, labs, hospitality and workers.", tex: "plain", c1: "#3a4a3f", c2: "#2c3a31", shape: "coat" },
-  { handle: "sportswear", title: "Sportswear", blurb: "Dry-fit tees, polos, tracksuits and team kits.", tex: "pique", c1: "#1f6f8b", c2: "#195b72", shape: "tee" },
-  { handle: "accessories", title: "Accessories", blurb: "Ties, socks, belts, badges and graduation gowns.", tex: "stripe", c1: "#1d2a44", c2: "#b48a3c", shape: "tie" },
+  { handle: "fabrics", img: "assets/img/tile-fabrics.webp", imgAlt: "Rolls of fabric on a shelf", title: "Fabrics by the Metre", blurb: "Cotton, poly-cotton, gabardine, knits and more, cut to order.", tex: "twill", c1: "#2f3e5c", c2: "#25324b" },
+  { handle: "school-uniforms", img: "assets/img/tile-school.webp", imgAlt: "White shirts on hangers", title: "School Uniforms", blurb: "Shirts, trousers, skirts, blazers and PE kits for every grade.", tex: "check", c1: "#7a2e35", c2: "#5d2228", shape: "blazer" },
+  { handle: "staff-workers", img: "assets/img/tile-staff-workers.webp", imgAlt: "Garment workers in uniform at sewing machines", title: "For Staff & Workers", blurb: "Uniforms for office teams, drivers, nurses, labs, hospitality and workers.", tex: "plain", c1: "#3a4a3f", c2: "#2c3a31", shape: "coat" },
+  { handle: "sportswear", img: "assets/img/tile-sportswear.webp", imgAlt: "T-shirts on hangers", title: "Sportswear", blurb: "Dry-fit tees, polos, tracksuits and team kits.", tex: "pique", c1: "#1f6f8b", c2: "#195b72", shape: "tee" },
+  { handle: "accessories", img: "assets/img/tile-accessories.webp", imgAlt: "Embroidery in a hoop under a sewing needle", title: "Accessories", blurb: "Ties, socks, belts, badges and graduation gowns.", tex: "stripe", c1: "#1d2a44", c2: "#b48a3c", shape: "tie" },
 ];
 
 const PRODUCTS = [

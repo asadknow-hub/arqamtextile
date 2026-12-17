@@ -2,10 +2,10 @@
    Pages and files are fetched fresh from the network first, so customers always
    see the latest prices; the saved copy is used only when there is no signal.
    Bump VERSION when releasing, to clear old saved copies. */
-const VERSION = "arqam-v6";
+const VERSION = "arqam-v7";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest",
-  "css/styles.css?v=6", "js/brand.js?v=6", "js/data.js?v=6", "js/app.js?v=6",
+  "css/styles.css?v=7", "js/brand.js?v=7", "js/data.js?v=7", "js/app.js?v=7",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png",
 ];
 
