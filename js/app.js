@@ -254,53 +254,41 @@
           <p>${te("New stock, uniforms and fabrics, filmed at our shop and warehouse in Ajman. Tap a video to watch it here.")}</p></div>
         <a class="btn btn--tiktok" href="${ttProfile()}" target="_blank" rel="noopener">${TT_ICON} ${te("Follow us on TikTok")}</a>
       </div>
-      <div class="tt-strip">${vids.map((v, i) => `<div class="tt-card"${v.still ? "" : ` data-tt-live="${esc(v.id)}"`}>
+      <div class="tt-strip">${vids.map((v, i) => `<div class="tt-card"${v.loop ? ` data-tt-loop="${esc(v.id)}"` : ""}>
         <img src="assets/img/tiktok/${esc(v.id)}.webp" alt="" loading="lazy" width="540" height="720">
         <button type="button" class="tt-card__btn" data-tt="${i}" aria-label="${te("Play video {n} of {total}", { n: i + 1, total: n })}"><span class="tt-card__play" aria-hidden="true"></span></button>
         <span class="tt-card__logo" aria-hidden="true">${TT_ICON}</span></div>`).join("")}</div>
     </div></section>`;
   }
 
-  // Silent looping videos in the tiles, using TikTok's embed player. Each tile keeps
-  // its cover picture until TikTok says the video is playing, so if TikTok won't play
-  // it (blocked, slow connection) the visitor still sees the picture.
-  const TT_LOOP = "autoplay=1&muted=1&loop=1&controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0";
+  // Silent looping clips in the tiles: short MP4s stored on the site
+  // (assets/video/tiktok/NUMBER.mp4), played only while the tile is on screen.
+  // A tile shows its cover picture until its clip is actually playing.
   let ttObserver = null;
-  const ttSend = (frame, type) => { try { frame.contentWindow.postMessage({ type, "x-tiktok-player": true }, "*"); } catch {} };
   function startTikTokLoops() {
     ttObserver?.disconnect();
-    const tiles = $$("[data-tt-live]");
+    const tiles = $$("[data-tt-loop]");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
     if (!tiles.length || calm || !("IntersectionObserver" in window)) return;
     ttObserver = new IntersectionObserver((entries) => entries.forEach((en) => {
       const tile = en.target;
-      let frame = $("iframe", tile);
-      if (en.isIntersecting && !frame) {
-        frame = document.createElement("iframe");
-        frame.src = `https://www.tiktok.com/player/v1/${tile.dataset.ttLive}?${TT_LOOP}`;
-        frame.title = t("TikTok video");
-        frame.allow = "autoplay; encrypted-media";
-        frame.tabIndex = -1;
-        frame.setAttribute("aria-hidden", "true");
-        frame.className = "tt-card__video";
-        $("img", tile).after(frame);
-      } else if (frame) {
-        ttSend(frame, en.isIntersecting ? "play" : "pause");
+      let vid = $("video", tile);
+      if (en.isIntersecting && !vid) {
+        vid = document.createElement("video");
+        vid.muted = true; vid.loop = true; vid.playsInline = true; vid.autoplay = true; vid.preload = "auto";
+        vid.setAttribute("muted", ""); vid.setAttribute("playsinline", ""); vid.setAttribute("aria-hidden", "true");
+        vid.className = "tt-card__video";
+        vid.addEventListener("playing", () => tile.classList.add("is-playing"));
+        vid.addEventListener("error", () => { vid.hidden = true; }, true);
+        vid.src = `assets/video/tiktok/${tile.dataset.ttLoop}.mp4`;
+        $("img", tile).after(vid);
+        vid.play().catch(() => {});
+      } else if (vid) {
+        if (en.isIntersecting) vid.play().catch(() => {}); else vid.pause();
       }
-    }), { rootMargin: "150px" });
+    }), { rootMargin: "120px" });
     tiles.forEach((el) => ttObserver.observe(el));
   }
-  window.addEventListener("message", (e) => {
-    if (e.origin !== "https://www.tiktok.com") return;
-    let d = e.data;
-    if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
-    if (!d || !d["x-tiktok-player"]) return;
-    const frame = $$(".tt-card__video").find((f) => f.contentWindow === e.source);
-    if (!frame) return;
-    if (d.type === "onPlayerReady") { ttSend(frame, "mute"); ttSend(frame, "play"); }
-    if (d.type === "onStateChange" && d.value === 1) frame.closest(".tt-card").classList.add("is-playing");
-    if (d.type === "onPlayerError") frame.remove(); // keep the cover picture
-  });
 
   // Video player popup (TikTok's own embedded player)
   let ttIdx = 0;

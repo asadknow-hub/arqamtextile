@@ -22,15 +22,15 @@ const STORE = {
   facebook: "",
 };
 
-/* Videos from the shop's TikTok (@arqamtextile), in the order shown on the site. They play on the
-   site through TikTok's own player, so views still count on TikTok.
+/* Videos from the shop's TikTok (@arqamtextile), in the order shown on the site.
+   Tapping a tile plays the video in TikTok's own player, so views count on TikTok.
    To add one: open the video on TikTok, copy the long number at the end of
    its link (tiktok.com/@arqamtextile/video/NUMBER), add it here, and save its
    cover picture as assets/img/tiktok/NUMBER.webp (portrait, about 540 x 720).
-   The videos play silently on a loop in their tiles. Write { id: "NUMBER", still: true }
-   to show only the cover picture for a video (it still plays when tapped). */
+   Silent loop in the tile: save a short clip as assets/video/tiktok/NUMBER.mp4
+   and write { id: "NUMBER", loop: true }. Without a clip the tile shows the cover. */
 const TIKTOK_VIDEOS = [
-  { id: "7464965057152060690", still: true }, // shop front: cover is cropped above the broken ground
+  "7464965057152060690", // shop front: cover is cropped above the broken ground
   "7672013499710606612",
   "7599230462208494866",
   "7437483659554213138",

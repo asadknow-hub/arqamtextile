@@ -40,6 +40,14 @@ To add a new video:
 2. Add the number to `TIKTOK_VIDEOS` in `js/data.js`. The order there is the order on the site.
 3. Save a cover picture for it as `assets/img/tiktok/NUMBER.webp`: portrait, about 540 × 720.
 
+To make a tile play silently on a loop, store a short clip of the video on the site. TikTok's own player won't autoplay inside another website on phones, so this is the reliable way:
+
+```bash
+tools/make-tiktok-loop.sh my-video.mp4 NUMBER 0 8
+```
+
+That makes `assets/video/tiktok/NUMBER.mp4` from 8 seconds starting at 0:00. Then write `{ id: "NUMBER", loop: true }` in `TIKTOK_VIDEOS`. Tiles without a clip show their cover picture.
+
 To change the account, edit `tiktok` in `STORE` in `js/data.js`. Leave it empty to hide the section.
 
 ## Editing
